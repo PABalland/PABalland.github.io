@@ -1,0 +1,386 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+.knitr .inline{background:#f7f7f7;border:1px solid #B0B0B0;}
+.error{font-weight:bold;color:#FF0000;}
+.warning{font-weight:bold;}
+.message{font-style:italic;}
+.source,.output,.warning,.error,.message{padding:0 1em;border:1px solid #F7F7F7;}
+.source{background:#f5f5f5;}
+.hl.num{color:#AF0F91;}
+.hl.str{color:#317ECC;}
+.hl.com{color:#AD95AF;font-style:italic;}
+.hl.opt{color:#000;}
+.hl.std{color:#585858;}
+.hl.kwa{color:#295F94;font-weight:bold;}
+.hl.kwb{color:#B05A65;}
+.hl.kwc{color:#55aa55;}
+.hl.kwd{color:#BC5A65;font-weight:bold;}
+body{margin:0;overflow:hidden;font-family:Arial,Helvetica,sans-serif;}
+.container{display:flex;flex-direction:column;height:100vh;}
+#chart{flex:1 1 auto;}
+.legend{display:flex;justify-content:center;padding:12px 0;}
+.legend-item{display:flex;align-items:center;margin:0 24px;font-size:28px;}
+.box{width:28px;height:28px;margin-right:10px;border:none;}
+.pos{background:#2d7c2d;}
+.neg{background:#8B1A0F;}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3plus-hierarchy@1"></script>
+</head>
+<body>
+<div class="container">
+  <div id="chart"></div>
+  <div class="legend">
+    <div class="legend-item"><span class="box pos"></span><span>Techn. RCA &gt; 1</span></div>
+    <div class="legend-item"><span class="box neg"></span><span>Techn. RCA &lt; 1</span></div>
+  </div>
+</div>
+
+<script>
+var data= [
+  {
+    "domain": "Advanced Manufacturing",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 5.7335,
+    "reldens": 10.15,
+    "comp_PA": 72.52,
+    "comp_TCI": 53.42,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Manufacturing & Industry",
+    "color": "darkred",
+    "id": "Advanced Manufacturing",
+    "value": 0
+  },
+  {
+    "domain": "Advanced Materials",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 13.0195,
+    "reldens": 26.37,
+    "comp_PA": 76.84,
+    "comp_TCI": 95.26,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Manufacturing & Industry",
+    "color": "darkred",
+    "id": "Advanced Materials",
+    "value": 0
+  },
+  {
+    "domain": "Aeronautics",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 2.0338,
+    "reldens": 13.37,
+    "comp_PA": 70.79,
+    "comp_TCI": 67.59,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Mobility",
+    "color": "darkred",
+    "id": "Aeronautics",
+    "value": 0
+  },
+  {
+    "domain": "Artificial Intelligence",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 5.1483,
+    "reldens": 14.19,
+    "comp_PA": 82.26,
+    "comp_TCI": 59.65,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Digital",
+    "color": "darkred",
+    "id": "Artificial Intelligence",
+    "value": 0
+  },
+  {
+    "domain": "Automotive",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 14.8962,
+    "reldens": 18.63,
+    "comp_PA": 75.78,
+    "comp_TCI": 0,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Mobility",
+    "color": "darkred",
+    "id": "Automotive",
+    "value": 0
+  },
+  {
+    "domain": "Batteries",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 5.8289,
+    "reldens": 29.64,
+    "comp_PA": 81.26,
+    "comp_TCI": 17.7,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Mobility",
+    "color": "darkred",
+    "id": "Batteries",
+    "value": 0
+  },
+  {
+    "domain": "Biotechnology",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 9.4584,
+    "reldens": 2.57,
+    "comp_PA": 77.22,
+    "comp_TCI": 99.98,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Health & Food",
+    "color": "darkred",
+    "id": "Biotechnology",
+    "value": 0
+  },
+  {
+    "domain": "Cloud and Edge Computing",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 0.0233,
+    "reldens": 9.97,
+    "comp_PA": 83.61,
+    "comp_TCI": 100,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Digital",
+    "color": "darkred",
+    "id": "Cloud and Edge Computing",
+    "value": 0
+  },
+  {
+    "domain": "Cybersecurity",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 0.0598,
+    "reldens": 4.84,
+    "comp_PA": 87.19,
+    "comp_TCI": 77.03,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Digital",
+    "color": "darkred",
+    "id": "Cybersecurity",
+    "value": 0
+  },
+  {
+    "domain": "Electrical Machinery & Apparatus",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 2,
+    "rca": 4.45,
+    "share": 66.6667,
+    "share_d": 14.9736,
+    "reldens": 16.35,
+    "comp_PA": 79.27,
+    "comp_TCI": 18.75,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Manufacturing & Industry",
+    "color": "#297A29",
+    "id": "Electrical Machinery & Apparatus",
+    "value": 2
+  },
+  {
+    "domain": "Electrical Vehicles & Charging Infrastructure",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 2.6351,
+    "reldens": 32.64,
+    "comp_PA": 77.02,
+    "comp_TCI": 10.03,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Mobility",
+    "color": "darkred",
+    "id": "Electrical Vehicles & Charging Infrastructure",
+    "value": 0
+  },
+  {
+    "domain": "Food Technology",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 3.452,
+    "reldens": 1.86,
+    "comp_PA": 70.62,
+    "comp_TCI": 99.29,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Health & Food",
+    "color": "darkred",
+    "id": "Food Technology",
+    "value": 0
+  },
+  {
+    "domain": "Machine Tools",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 5.5123,
+    "reldens": 19.16,
+    "comp_PA": 73.73,
+    "comp_TCI": 34.9,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Manufacturing & Industry",
+    "color": "darkred",
+    "id": "Machine Tools",
+    "value": 0
+  },
+  {
+    "domain": "Nanotechnologies",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 0.3949,
+    "reldens": 30.41,
+    "comp_PA": 70.73,
+    "comp_TCI": 92.11,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Manufacturing & Industry",
+    "color": "darkred",
+    "id": "Nanotechnologies",
+    "value": 0
+  },
+  {
+    "domain": "Robotics",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 1.4685,
+    "reldens": 9.66,
+    "comp_PA": 82.35,
+    "comp_TCI": 36.92,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Manufacturing & Industry",
+    "color": "darkred",
+    "id": "Robotics",
+    "value": 0
+  },
+  {
+    "domain": "Semiconductors",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 1,
+    "rca": 5.11,
+    "share": 33.3333,
+    "share_d": 6.5228,
+    "reldens": 23.95,
+    "comp_PA": 83.56,
+    "comp_TCI": 37.37,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Digital",
+    "color": "#217621",
+    "id": "Semiconductors",
+    "value": 1
+  },
+  {
+    "domain": "Smart Factories",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 2.5317,
+    "reldens": 9.55,
+    "comp_PA": 76.8,
+    "comp_TCI": 20.21,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Manufacturing & Industry",
+    "color": "darkred",
+    "id": "Smart Factories",
+    "value": 0
+  },
+  {
+    "domain": "Solar Energy",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 0.6483,
+    "reldens": 48.47,
+    "comp_PA": 67.04,
+    "comp_TCI": 72.45,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Energy & Environment",
+    "color": "darkred",
+    "id": "Solar Energy",
+    "value": 0
+  },
+  {
+    "domain": "Textile & Paper Machines",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 4.2783,
+    "reldens": 7.79,
+    "comp_PA": 72.27,
+    "comp_TCI": 63.76,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Manufacturing & Industry",
+    "color": "darkred",
+    "id": "Textile & Paper Machines",
+    "value": 0
+  },
+  {
+    "domain": "Wind Energy",
+    "geo": "Caltanissetta (ITG15)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 1.3807,
+    "reldens": 16.28,
+    "comp_PA": 60.57,
+    "comp_TCI": 95.66,
+    "parent2": "ITG1",
+    "parent3": "ITG",
+    "parent": "Energy & Environment",
+    "color": "darkred",
+    "id": "Wind Energy",
+    "value": 0
+  }
+] ; new d3plus.Treemap().select("#chart").data(data).groupBy(["parent3","parent","id"]).tooltipConfig({body:function(d){return"<table><tr><td>NUTS2:</td><td>"+d.parent+"</td></tr><tr><td>NUTS1:</td><td>"+d.parent3+"</td></tr><tr><td>Count:</td><td>"+d.count+"</td></tr><tr><td>RCA:</td><td>"+d.rca+"</td></tr></table>";},title:function(d){var t=d.id;return t.charAt(0).toUpperCase()+t.substr(1).toUpperCase();}}).sum("value").layoutPadding(1.25).legend(false).color("color").render();
+</script>
+</body>
+</html>

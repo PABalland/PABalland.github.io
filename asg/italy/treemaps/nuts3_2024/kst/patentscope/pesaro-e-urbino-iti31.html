@@ -1,0 +1,386 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+.knitr .inline{background:#f7f7f7;border:1px solid #B0B0B0;}
+.error{font-weight:bold;color:#FF0000;}
+.warning{font-weight:bold;}
+.message{font-style:italic;}
+.source,.output,.warning,.error,.message{padding:0 1em;border:1px solid #F7F7F7;}
+.source{background:#f5f5f5;}
+.hl.num{color:#AF0F91;}
+.hl.str{color:#317ECC;}
+.hl.com{color:#AD95AF;font-style:italic;}
+.hl.opt{color:#000;}
+.hl.std{color:#585858;}
+.hl.kwa{color:#295F94;font-weight:bold;}
+.hl.kwb{color:#B05A65;}
+.hl.kwc{color:#55aa55;}
+.hl.kwd{color:#BC5A65;font-weight:bold;}
+body{margin:0;overflow:hidden;font-family:Arial,Helvetica,sans-serif;}
+.container{display:flex;flex-direction:column;height:100vh;}
+#chart{flex:1 1 auto;}
+.legend{display:flex;justify-content:center;padding:12px 0;}
+.legend-item{display:flex;align-items:center;margin:0 24px;font-size:28px;}
+.box{width:28px;height:28px;margin-right:10px;border:none;}
+.pos{background:#2d7c2d;}
+.neg{background:#8B1A0F;}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3plus-hierarchy@1"></script>
+</head>
+<body>
+<div class="container">
+  <div id="chart"></div>
+  <div class="legend">
+    <div class="legend-item"><span class="box pos"></span><span>Techn. RCA &gt; 1</span></div>
+    <div class="legend-item"><span class="box neg"></span><span>Techn. RCA &lt; 1</span></div>
+  </div>
+</div>
+
+<script>
+var data= [
+  {
+    "domain": "Advanced Manufacturing",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 5,
+    "rca": 1.32,
+    "share": 7.5758,
+    "share_d": 5.7335,
+    "reldens": 24.42,
+    "comp_PA": 72.52,
+    "comp_TCI": 53.42,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Manufacturing & Industry",
+    "color": "#8AAC8A",
+    "id": "Advanced Manufacturing",
+    "value": 5
+  },
+  {
+    "domain": "Advanced Materials",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 2,
+    "rca": 0.23,
+    "share": 3.0303,
+    "share_d": 13.0195,
+    "reldens": 36.38,
+    "comp_PA": 76.84,
+    "comp_TCI": 95.26,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Manufacturing & Industry",
+    "color": "#AE6565",
+    "id": "Advanced Materials",
+    "value": 2
+  },
+  {
+    "domain": "Aeronautics",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 2.0338,
+    "reldens": 33.5,
+    "comp_PA": 70.79,
+    "comp_TCI": 67.59,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Mobility",
+    "color": "darkred",
+    "id": "Aeronautics",
+    "value": 0
+  },
+  {
+    "domain": "Artificial Intelligence",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 5.1483,
+    "reldens": 29.45,
+    "comp_PA": 82.26,
+    "comp_TCI": 59.65,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Digital",
+    "color": "darkred",
+    "id": "Artificial Intelligence",
+    "value": 0
+  },
+  {
+    "domain": "Automotive",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 11,
+    "rca": 1.12,
+    "share": 16.6667,
+    "share_d": 14.8962,
+    "reldens": 13.97,
+    "comp_PA": 75.78,
+    "comp_TCI": 0,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Mobility",
+    "color": "#A4BAA4",
+    "id": "Automotive",
+    "value": 11
+  },
+  {
+    "domain": "Batteries",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 5.8289,
+    "reldens": 20.17,
+    "comp_PA": 81.26,
+    "comp_TCI": 17.7,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Mobility",
+    "color": "darkred",
+    "id": "Batteries",
+    "value": 0
+  },
+  {
+    "domain": "Biotechnology",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 7,
+    "rca": 1.12,
+    "share": 10.6061,
+    "share_d": 9.4584,
+    "reldens": 60.99,
+    "comp_PA": 77.22,
+    "comp_TCI": 99.98,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Health & Food",
+    "color": "#A4BAA4",
+    "id": "Biotechnology",
+    "value": 7
+  },
+  {
+    "domain": "Cloud and Edge Computing",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 0.0233,
+    "reldens": 14.78,
+    "comp_PA": 83.61,
+    "comp_TCI": 100,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Digital",
+    "color": "darkred",
+    "id": "Cloud and Edge Computing",
+    "value": 0
+  },
+  {
+    "domain": "Cybersecurity",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 0.0598,
+    "reldens": 11.29,
+    "comp_PA": 87.19,
+    "comp_TCI": 77.03,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Digital",
+    "color": "darkred",
+    "id": "Cybersecurity",
+    "value": 0
+  },
+  {
+    "domain": "Electrical Machinery & Apparatus",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 4,
+    "rca": 0.4,
+    "share": 6.0606,
+    "share_d": 14.9736,
+    "reldens": 19.17,
+    "comp_PA": 79.27,
+    "comp_TCI": 18.75,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Manufacturing & Industry",
+    "color": "#B98585",
+    "id": "Electrical Machinery & Apparatus",
+    "value": 4
+  },
+  {
+    "domain": "Electrical Vehicles & Charging Infrastructure",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 1,
+    "rca": 0.57,
+    "share": 1.5152,
+    "share_d": 2.6351,
+    "reldens": 30.28,
+    "comp_PA": 77.02,
+    "comp_TCI": 10.03,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Mobility",
+    "color": "#C19F9F",
+    "id": "Electrical Vehicles & Charging Infrastructure",
+    "value": 1
+  },
+  {
+    "domain": "Food Technology",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 4,
+    "rca": 1.76,
+    "share": 6.0606,
+    "share_d": 3.452,
+    "reldens": 79.25,
+    "comp_PA": 70.62,
+    "comp_TCI": 99.29,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Health & Food",
+    "color": "#6A9C6A",
+    "id": "Food Technology",
+    "value": 4
+  },
+  {
+    "domain": "Machine Tools",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 29,
+    "rca": 7.97,
+    "share": 43.9394,
+    "share_d": 5.5123,
+    "reldens": 30.52,
+    "comp_PA": 73.73,
+    "comp_TCI": 34.9,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Manufacturing & Industry",
+    "color": "#0B6A0B",
+    "id": "Machine Tools",
+    "value": 29
+  },
+  {
+    "domain": "Nanotechnologies",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 0.3949,
+    "reldens": 20,
+    "comp_PA": 70.73,
+    "comp_TCI": 92.11,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Manufacturing & Industry",
+    "color": "darkred",
+    "id": "Nanotechnologies",
+    "value": 0
+  },
+  {
+    "domain": "Robotics",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 1,
+    "rca": 1.03,
+    "share": 1.5152,
+    "share_d": 1.4685,
+    "reldens": 28.98,
+    "comp_PA": 82.35,
+    "comp_TCI": 36.92,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Manufacturing & Industry",
+    "color": "#BBC6BB",
+    "id": "Robotics",
+    "value": 1
+  },
+  {
+    "domain": "Semiconductors",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 6.5228,
+    "reldens": 20.08,
+    "comp_PA": 83.56,
+    "comp_TCI": 37.37,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Digital",
+    "color": "darkred",
+    "id": "Semiconductors",
+    "value": 0
+  },
+  {
+    "domain": "Smart Factories",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 1,
+    "rca": 0.6,
+    "share": 1.5152,
+    "share_d": 2.5317,
+    "reldens": 59.64,
+    "comp_PA": 76.8,
+    "comp_TCI": 20.21,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Manufacturing & Industry",
+    "color": "#C3A3A3",
+    "id": "Smart Factories",
+    "value": 1
+  },
+  {
+    "domain": "Solar Energy",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 0.6483,
+    "reldens": 9.54,
+    "comp_PA": 67.04,
+    "comp_TCI": 72.45,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Energy & Environment",
+    "color": "darkred",
+    "id": "Solar Energy",
+    "value": 0
+  },
+  {
+    "domain": "Textile & Paper Machines",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 1,
+    "rca": 0.35,
+    "share": 1.5152,
+    "share_d": 4.2783,
+    "reldens": 35.64,
+    "comp_PA": 72.27,
+    "comp_TCI": 63.76,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Manufacturing & Industry",
+    "color": "#B67D7D",
+    "id": "Textile & Paper Machines",
+    "value": 1
+  },
+  {
+    "domain": "Wind Energy",
+    "geo": "Pesaro e Urbino (ITI31)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 1.3807,
+    "reldens": 29.59,
+    "comp_PA": 60.57,
+    "comp_TCI": 95.66,
+    "parent2": "ITI3",
+    "parent3": "ITI",
+    "parent": "Energy & Environment",
+    "color": "darkred",
+    "id": "Wind Energy",
+    "value": 0
+  }
+] ; new d3plus.Treemap().select("#chart").data(data).groupBy(["parent3","parent","id"]).tooltipConfig({body:function(d){return"<table><tr><td>NUTS2:</td><td>"+d.parent+"</td></tr><tr><td>NUTS1:</td><td>"+d.parent3+"</td></tr><tr><td>Count:</td><td>"+d.count+"</td></tr><tr><td>RCA:</td><td>"+d.rca+"</td></tr></table>";},title:function(d){var t=d.id;return t.charAt(0).toUpperCase()+t.substr(1).toUpperCase();}}).sum("value").layoutPadding(1.25).legend(false).color("color").render();
+</script>
+</body>
+</html>

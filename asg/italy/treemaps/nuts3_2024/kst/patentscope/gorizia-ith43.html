@@ -1,0 +1,386 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+.knitr .inline{background:#f7f7f7;border:1px solid #B0B0B0;}
+.error{font-weight:bold;color:#FF0000;}
+.warning{font-weight:bold;}
+.message{font-style:italic;}
+.source,.output,.warning,.error,.message{padding:0 1em;border:1px solid #F7F7F7;}
+.source{background:#f5f5f5;}
+.hl.num{color:#AF0F91;}
+.hl.str{color:#317ECC;}
+.hl.com{color:#AD95AF;font-style:italic;}
+.hl.opt{color:#000;}
+.hl.std{color:#585858;}
+.hl.kwa{color:#295F94;font-weight:bold;}
+.hl.kwb{color:#B05A65;}
+.hl.kwc{color:#55aa55;}
+.hl.kwd{color:#BC5A65;font-weight:bold;}
+body{margin:0;overflow:hidden;font-family:Arial,Helvetica,sans-serif;}
+.container{display:flex;flex-direction:column;height:100vh;}
+#chart{flex:1 1 auto;}
+.legend{display:flex;justify-content:center;padding:12px 0;}
+.legend-item{display:flex;align-items:center;margin:0 24px;font-size:28px;}
+.box{width:28px;height:28px;margin-right:10px;border:none;}
+.pos{background:#2d7c2d;}
+.neg{background:#8B1A0F;}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3plus-hierarchy@1"></script>
+</head>
+<body>
+<div class="container">
+  <div id="chart"></div>
+  <div class="legend">
+    <div class="legend-item"><span class="box pos"></span><span>Techn. RCA &gt; 1</span></div>
+    <div class="legend-item"><span class="box neg"></span><span>Techn. RCA &lt; 1</span></div>
+  </div>
+</div>
+
+<script>
+var data= [
+  {
+    "domain": "Advanced Manufacturing",
+    "geo": "Gorizia (ITH43)",
+    "count": 1,
+    "rca": 0.3,
+    "share": 1.6949,
+    "share_d": 5.7335,
+    "reldens": 30.86,
+    "comp_PA": 72.52,
+    "comp_TCI": 53.42,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Manufacturing & Industry",
+    "color": "#B27474",
+    "id": "Advanced Manufacturing",
+    "value": 1
+  },
+  {
+    "domain": "Advanced Materials",
+    "geo": "Gorizia (ITH43)",
+    "count": 6,
+    "rca": 0.78,
+    "share": 10.1695,
+    "share_d": 13.0195,
+    "reldens": 41.49,
+    "comp_PA": 76.84,
+    "comp_TCI": 95.26,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Manufacturing & Industry",
+    "color": "#CBBABA",
+    "id": "Advanced Materials",
+    "value": 6
+  },
+  {
+    "domain": "Aeronautics",
+    "geo": "Gorizia (ITH43)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 2.0338,
+    "reldens": 5.12,
+    "comp_PA": 70.79,
+    "comp_TCI": 67.59,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Mobility",
+    "color": "darkred",
+    "id": "Aeronautics",
+    "value": 0
+  },
+  {
+    "domain": "Artificial Intelligence",
+    "geo": "Gorizia (ITH43)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 5.1483,
+    "reldens": 14.06,
+    "comp_PA": 82.26,
+    "comp_TCI": 59.65,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Digital",
+    "color": "darkred",
+    "id": "Artificial Intelligence",
+    "value": 0
+  },
+  {
+    "domain": "Automotive",
+    "geo": "Gorizia (ITH43)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 14.8962,
+    "reldens": 6.8,
+    "comp_PA": 75.78,
+    "comp_TCI": 0,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Mobility",
+    "color": "darkred",
+    "id": "Automotive",
+    "value": 0
+  },
+  {
+    "domain": "Batteries",
+    "geo": "Gorizia (ITH43)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 5.8289,
+    "reldens": 15.77,
+    "comp_PA": 81.26,
+    "comp_TCI": 17.7,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Mobility",
+    "color": "darkred",
+    "id": "Batteries",
+    "value": 0
+  },
+  {
+    "domain": "Biotechnology",
+    "geo": "Gorizia (ITH43)",
+    "count": 2,
+    "rca": 0.36,
+    "share": 3.3898,
+    "share_d": 9.4584,
+    "reldens": 4.55,
+    "comp_PA": 77.22,
+    "comp_TCI": 99.98,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Health & Food",
+    "color": "#B67F7F",
+    "id": "Biotechnology",
+    "value": 2
+  },
+  {
+    "domain": "Cloud and Edge Computing",
+    "geo": "Gorizia (ITH43)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 0.0233,
+    "reldens": 3.44,
+    "comp_PA": 83.61,
+    "comp_TCI": 100,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Digital",
+    "color": "darkred",
+    "id": "Cloud and Edge Computing",
+    "value": 0
+  },
+  {
+    "domain": "Cybersecurity",
+    "geo": "Gorizia (ITH43)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 0.0598,
+    "reldens": 4.84,
+    "comp_PA": 87.19,
+    "comp_TCI": 77.03,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Digital",
+    "color": "darkred",
+    "id": "Cybersecurity",
+    "value": 0
+  },
+  {
+    "domain": "Electrical Machinery & Apparatus",
+    "geo": "Gorizia (ITH43)",
+    "count": 6,
+    "rca": 0.68,
+    "share": 10.1695,
+    "share_d": 14.9736,
+    "reldens": 21.81,
+    "comp_PA": 79.27,
+    "comp_TCI": 18.75,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Manufacturing & Industry",
+    "color": "#C6AEAE",
+    "id": "Electrical Machinery & Apparatus",
+    "value": 6
+  },
+  {
+    "domain": "Electrical Vehicles & Charging Infrastructure",
+    "geo": "Gorizia (ITH43)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 2.6351,
+    "reldens": 1.55,
+    "comp_PA": 77.02,
+    "comp_TCI": 10.03,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Mobility",
+    "color": "darkred",
+    "id": "Electrical Vehicles & Charging Infrastructure",
+    "value": 0
+  },
+  {
+    "domain": "Food Technology",
+    "geo": "Gorizia (ITH43)",
+    "count": 1,
+    "rca": 0.49,
+    "share": 1.6949,
+    "share_d": 3.452,
+    "reldens": 9.56,
+    "comp_PA": 70.62,
+    "comp_TCI": 99.29,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Health & Food",
+    "color": "#BD9494",
+    "id": "Food Technology",
+    "value": 1
+  },
+  {
+    "domain": "Machine Tools",
+    "geo": "Gorizia (ITH43)",
+    "count": 13,
+    "rca": 4,
+    "share": 22.0339,
+    "share_d": 5.5123,
+    "reldens": 20.05,
+    "comp_PA": 73.73,
+    "comp_TCI": 34.9,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Manufacturing & Industry",
+    "color": "#2F7D2F",
+    "id": "Machine Tools",
+    "value": 13
+  },
+  {
+    "domain": "Nanotechnologies",
+    "geo": "Gorizia (ITH43)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 0.3949,
+    "reldens": 29.42,
+    "comp_PA": 70.73,
+    "comp_TCI": 92.11,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Manufacturing & Industry",
+    "color": "darkred",
+    "id": "Nanotechnologies",
+    "value": 0
+  },
+  {
+    "domain": "Robotics",
+    "geo": "Gorizia (ITH43)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 1.4685,
+    "reldens": 24.66,
+    "comp_PA": 82.35,
+    "comp_TCI": 36.92,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Manufacturing & Industry",
+    "color": "darkred",
+    "id": "Robotics",
+    "value": 0
+  },
+  {
+    "domain": "Semiconductors",
+    "geo": "Gorizia (ITH43)",
+    "count": 19,
+    "rca": 4.94,
+    "share": 32.2034,
+    "share_d": 6.5228,
+    "reldens": 12.61,
+    "comp_PA": 83.56,
+    "comp_TCI": 37.37,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Digital",
+    "color": "#237723",
+    "id": "Semiconductors",
+    "value": 19
+  },
+  {
+    "domain": "Smart Factories",
+    "geo": "Gorizia (ITH43)",
+    "count": 1,
+    "rca": 0.67,
+    "share": 1.6949,
+    "share_d": 2.5317,
+    "reldens": 27.5,
+    "comp_PA": 76.8,
+    "comp_TCI": 20.21,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Manufacturing & Industry",
+    "color": "#C6ADAD",
+    "id": "Smart Factories",
+    "value": 1
+  },
+  {
+    "domain": "Solar Energy",
+    "geo": "Gorizia (ITH43)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 0.6483,
+    "reldens": 27.48,
+    "comp_PA": 67.04,
+    "comp_TCI": 72.45,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Energy & Environment",
+    "color": "darkred",
+    "id": "Solar Energy",
+    "value": 0
+  },
+  {
+    "domain": "Textile & Paper Machines",
+    "geo": "Gorizia (ITH43)",
+    "count": 10,
+    "rca": 3.96,
+    "share": 16.9492,
+    "share_d": 4.2783,
+    "reldens": 14.47,
+    "comp_PA": 72.27,
+    "comp_TCI": 63.76,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Manufacturing & Industry",
+    "color": "#307D30",
+    "id": "Textile & Paper Machines",
+    "value": 10
+  },
+  {
+    "domain": "Wind Energy",
+    "geo": "Gorizia (ITH43)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 1.3807,
+    "reldens": 6.42,
+    "comp_PA": 60.57,
+    "comp_TCI": 95.66,
+    "parent2": "ITH4",
+    "parent3": "ITH",
+    "parent": "Energy & Environment",
+    "color": "darkred",
+    "id": "Wind Energy",
+    "value": 0
+  }
+] ; new d3plus.Treemap().select("#chart").data(data).groupBy(["parent3","parent","id"]).tooltipConfig({body:function(d){return"<table><tr><td>NUTS2:</td><td>"+d.parent+"</td></tr><tr><td>NUTS1:</td><td>"+d.parent3+"</td></tr><tr><td>Count:</td><td>"+d.count+"</td></tr><tr><td>RCA:</td><td>"+d.rca+"</td></tr></table>";},title:function(d){var t=d.id;return t.charAt(0).toUpperCase()+t.substr(1).toUpperCase();}}).sum("value").layoutPadding(1.25).legend(false).color("color").render();
+</script>
+</body>
+</html>

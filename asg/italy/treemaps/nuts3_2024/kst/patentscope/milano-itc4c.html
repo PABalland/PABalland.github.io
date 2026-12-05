@@ -1,0 +1,386 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+.knitr .inline{background:#f7f7f7;border:1px solid #B0B0B0;}
+.error{font-weight:bold;color:#FF0000;}
+.warning{font-weight:bold;}
+.message{font-style:italic;}
+.source,.output,.warning,.error,.message{padding:0 1em;border:1px solid #F7F7F7;}
+.source{background:#f5f5f5;}
+.hl.num{color:#AF0F91;}
+.hl.str{color:#317ECC;}
+.hl.com{color:#AD95AF;font-style:italic;}
+.hl.opt{color:#000;}
+.hl.std{color:#585858;}
+.hl.kwa{color:#295F94;font-weight:bold;}
+.hl.kwb{color:#B05A65;}
+.hl.kwc{color:#55aa55;}
+.hl.kwd{color:#BC5A65;font-weight:bold;}
+body{margin:0;overflow:hidden;font-family:Arial,Helvetica,sans-serif;}
+.container{display:flex;flex-direction:column;height:100vh;}
+#chart{flex:1 1 auto;}
+.legend{display:flex;justify-content:center;padding:12px 0;}
+.legend-item{display:flex;align-items:center;margin:0 24px;font-size:28px;}
+.box{width:28px;height:28px;margin-right:10px;border:none;}
+.pos{background:#2d7c2d;}
+.neg{background:#8B1A0F;}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3plus-hierarchy@1"></script>
+</head>
+<body>
+<div class="container">
+  <div id="chart"></div>
+  <div class="legend">
+    <div class="legend-item"><span class="box pos"></span><span>Techn. RCA &gt; 1</span></div>
+    <div class="legend-item"><span class="box neg"></span><span>Techn. RCA &lt; 1</span></div>
+  </div>
+</div>
+
+<script>
+var data= [
+  {
+    "domain": "Advanced Manufacturing",
+    "geo": "Milano (ITC4C)",
+    "count": 142,
+    "rca": 1.45,
+    "share": 8.2992,
+    "share_d": 5.7335,
+    "reldens": 48.51,
+    "comp_PA": 72.52,
+    "comp_TCI": 53.42,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Manufacturing & Industry",
+    "color": "#7EA67E",
+    "id": "Advanced Manufacturing",
+    "value": 142
+  },
+  {
+    "domain": "Advanced Materials",
+    "geo": "Milano (ITC4C)",
+    "count": 373,
+    "rca": 1.67,
+    "share": 21.8001,
+    "share_d": 13.0195,
+    "reldens": 44.4,
+    "comp_PA": 76.84,
+    "comp_TCI": 95.26,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Manufacturing & Industry",
+    "color": "#6F9F6F",
+    "id": "Advanced Materials",
+    "value": 373
+  },
+  {
+    "domain": "Aeronautics",
+    "geo": "Milano (ITC4C)",
+    "count": 30,
+    "rca": 0.86,
+    "share": 1.7534,
+    "share_d": 2.0338,
+    "reldens": 22.77,
+    "comp_PA": 70.79,
+    "comp_TCI": 67.59,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Mobility",
+    "color": "#CEC4C4",
+    "id": "Aeronautics",
+    "value": 30
+  },
+  {
+    "domain": "Artificial Intelligence",
+    "geo": "Milano (ITC4C)",
+    "count": 45,
+    "rca": 0.51,
+    "share": 2.63,
+    "share_d": 5.1483,
+    "reldens": 28.92,
+    "comp_PA": 82.26,
+    "comp_TCI": 59.65,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Digital",
+    "color": "#BE9797",
+    "id": "Artificial Intelligence",
+    "value": 45
+  },
+  {
+    "domain": "Automotive",
+    "geo": "Milano (ITC4C)",
+    "count": 234,
+    "rca": 0.92,
+    "share": 13.6762,
+    "share_d": 14.8962,
+    "reldens": 24.54,
+    "comp_PA": 75.78,
+    "comp_TCI": 0,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Mobility",
+    "color": "#D0CACA",
+    "id": "Automotive",
+    "value": 234
+  },
+  {
+    "domain": "Batteries",
+    "geo": "Milano (ITC4C)",
+    "count": 98,
+    "rca": 0.98,
+    "share": 5.7276,
+    "share_d": 5.8289,
+    "reldens": 23.96,
+    "comp_PA": 81.26,
+    "comp_TCI": 17.7,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Mobility",
+    "color": "#D2D1D1",
+    "id": "Batteries",
+    "value": 98
+  },
+  {
+    "domain": "Biotechnology",
+    "geo": "Milano (ITC4C)",
+    "count": 231,
+    "rca": 1.43,
+    "share": 13.5009,
+    "share_d": 9.4584,
+    "reldens": 74.85,
+    "comp_PA": 77.22,
+    "comp_TCI": 99.98,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Health & Food",
+    "color": "#80A780",
+    "id": "Biotechnology",
+    "value": 231
+  },
+  {
+    "domain": "Cloud and Edge Computing",
+    "geo": "Milano (ITC4C)",
+    "count": 2,
+    "rca": 5.03,
+    "share": 0.1169,
+    "share_d": 0.0233,
+    "reldens": 8.25,
+    "comp_PA": 83.61,
+    "comp_TCI": 100,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Digital",
+    "color": "#227622",
+    "id": "Cloud and Edge Computing",
+    "value": 2
+  },
+  {
+    "domain": "Cybersecurity",
+    "geo": "Milano (ITC4C)",
+    "count": 2,
+    "rca": 1.95,
+    "share": 0.1169,
+    "share_d": 0.0598,
+    "reldens": 11.29,
+    "comp_PA": 87.19,
+    "comp_TCI": 77.03,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Digital",
+    "color": "#619761",
+    "id": "Cybersecurity",
+    "value": 2
+  },
+  {
+    "domain": "Electrical Machinery & Apparatus",
+    "geo": "Milano (ITC4C)",
+    "count": 121,
+    "rca": 0.47,
+    "share": 7.0719,
+    "share_d": 14.9736,
+    "reldens": 14.34,
+    "comp_PA": 79.27,
+    "comp_TCI": 18.75,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Manufacturing & Industry",
+    "color": "#BC9191",
+    "id": "Electrical Machinery & Apparatus",
+    "value": 121
+  },
+  {
+    "domain": "Electrical Vehicles & Charging Infrastructure",
+    "geo": "Milano (ITC4C)",
+    "count": 14,
+    "rca": 0.31,
+    "share": 0.8182,
+    "share_d": 2.6351,
+    "reldens": 6.43,
+    "comp_PA": 77.02,
+    "comp_TCI": 10.03,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Mobility",
+    "color": "#B37575",
+    "id": "Electrical Vehicles & Charging Infrastructure",
+    "value": 14
+  },
+  {
+    "domain": "Food Technology",
+    "geo": "Milano (ITC4C)",
+    "count": 67,
+    "rca": 1.13,
+    "share": 3.9158,
+    "share_d": 3.452,
+    "reldens": 86.25,
+    "comp_PA": 70.62,
+    "comp_TCI": 99.29,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Health & Food",
+    "color": "#A2B9A2",
+    "id": "Food Technology",
+    "value": 67
+  },
+  {
+    "domain": "Machine Tools",
+    "geo": "Milano (ITC4C)",
+    "count": 77,
+    "rca": 0.82,
+    "share": 4.5003,
+    "share_d": 5.5123,
+    "reldens": 41.87,
+    "comp_PA": 73.73,
+    "comp_TCI": 34.9,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Manufacturing & Industry",
+    "color": "#CCBFBF",
+    "id": "Machine Tools",
+    "value": 77
+  },
+  {
+    "domain": "Nanotechnologies",
+    "geo": "Milano (ITC4C)",
+    "count": 3,
+    "rca": 0.44,
+    "share": 0.1753,
+    "share_d": 0.3949,
+    "reldens": 42.81,
+    "comp_PA": 70.73,
+    "comp_TCI": 92.11,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Manufacturing & Industry",
+    "color": "#BB8C8C",
+    "id": "Nanotechnologies",
+    "value": 3
+  },
+  {
+    "domain": "Robotics",
+    "geo": "Milano (ITC4C)",
+    "count": 26,
+    "rca": 1.03,
+    "share": 1.5196,
+    "share_d": 1.4685,
+    "reldens": 10.34,
+    "comp_PA": 82.35,
+    "comp_TCI": 36.92,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Manufacturing & Industry",
+    "color": "#BBC6BB",
+    "id": "Robotics",
+    "value": 26
+  },
+  {
+    "domain": "Semiconductors",
+    "geo": "Milano (ITC4C)",
+    "count": 107,
+    "rca": 0.96,
+    "share": 6.2537,
+    "share_d": 6.5228,
+    "reldens": 35.76,
+    "comp_PA": 83.56,
+    "comp_TCI": 37.37,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Digital",
+    "color": "#D2CFCF",
+    "id": "Semiconductors",
+    "value": 107
+  },
+  {
+    "domain": "Smart Factories",
+    "geo": "Milano (ITC4C)",
+    "count": 18,
+    "rca": 0.42,
+    "share": 1.052,
+    "share_d": 2.5317,
+    "reldens": 42.68,
+    "comp_PA": 76.8,
+    "comp_TCI": 20.21,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Manufacturing & Industry",
+    "color": "#BA8989",
+    "id": "Smart Factories",
+    "value": 18
+  },
+  {
+    "domain": "Solar Energy",
+    "geo": "Milano (ITC4C)",
+    "count": 10,
+    "rca": 0.9,
+    "share": 0.5845,
+    "share_d": 0.6483,
+    "reldens": 9.92,
+    "comp_PA": 67.04,
+    "comp_TCI": 72.45,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Energy & Environment",
+    "color": "#CFC8C8",
+    "id": "Solar Energy",
+    "value": 10
+  },
+  {
+    "domain": "Textile & Paper Machines",
+    "geo": "Milano (ITC4C)",
+    "count": 98,
+    "rca": 1.34,
+    "share": 5.7276,
+    "share_d": 4.2783,
+    "reldens": 61.95,
+    "comp_PA": 72.27,
+    "comp_TCI": 63.76,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Manufacturing & Industry",
+    "color": "#88AB88",
+    "id": "Textile & Paper Machines",
+    "value": 98
+  },
+  {
+    "domain": "Wind Energy",
+    "geo": "Milano (ITC4C)",
+    "count": 13,
+    "rca": 0.55,
+    "share": 0.7598,
+    "share_d": 1.3807,
+    "reldens": 27.98,
+    "comp_PA": 60.57,
+    "comp_TCI": 95.66,
+    "parent2": "ITC4",
+    "parent3": "ITC",
+    "parent": "Energy & Environment",
+    "color": "#C09C9C",
+    "id": "Wind Energy",
+    "value": 13
+  }
+] ; new d3plus.Treemap().select("#chart").data(data).groupBy(["parent3","parent","id"]).tooltipConfig({body:function(d){return"<table><tr><td>NUTS2:</td><td>"+d.parent+"</td></tr><tr><td>NUTS1:</td><td>"+d.parent3+"</td></tr><tr><td>Count:</td><td>"+d.count+"</td></tr><tr><td>RCA:</td><td>"+d.rca+"</td></tr></table>";},title:function(d){var t=d.id;return t.charAt(0).toUpperCase()+t.substr(1).toUpperCase();}}).sum("value").layoutPadding(1.25).legend(false).color("color").render();
+</script>
+</body>
+</html>

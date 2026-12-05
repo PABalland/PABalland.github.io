@@ -1,0 +1,646 @@
+<!doctype html>
+<html>
+
+<head>
+
+    <meta charset="utf-8">
+    <title>Forced Network</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+
+    <style>
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+            background: #f5f7fa;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        #legend-container {
+            flex: 0 0 auto;
+            max-height: 12%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: clamp(4px, 1.2vh, 12px) clamp(8px, 3vw, 32px);
+            background: rgba(255, 255, 255, 0.96);
+            order: 2;
+            overflow-y: auto;
+            scrollbar-width: thin;
+        }
+
+        .custom-legend {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(6px, 1.5vw, 16px);
+            width: 100%;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: clamp(4px, 0.5vw, 8px);
+            font-weight: 600;
+            color: #1b1d21;
+            font-size: clamp(10px, 1.3vw, 16px);
+            cursor: default;
+            white-space: nowrap;
+        }
+
+        .legend-item.dim {
+            opacity: 0.35;
+        }
+
+        .legend-square {
+            width: clamp(10px, 1.2vw, 16px);
+            height: clamp(10px, 1.2vw, 16px);
+            flex-shrink: 0;
+        }
+
+        .legend-label {
+            pointer-events: none;
+        }
+
+        @media (max-width: 600px) {
+            #legend-container {
+                padding: 4px 8px;
+                max-height: 18%;
+            }
+
+            .custom-legend {
+                gap: 4px 8px;
+            }
+
+            .legend-item {
+                font-size: 10px;
+                gap: 3px;
+            }
+
+            .legend-square {
+                width: 8px;
+                height: 8px;
+            }
+        }
+
+        svg.network {
+            flex: 1 1 auto;
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: move;
+            background: #ffffff;
+            order: 1;
+        }
+
+        .link {
+            stroke: rgba(140, 150, 170, 0.45);
+        }
+
+        .link.highlighted {
+            stroke: rgba(80, 90, 110, 0.9);
+            stroke-width: 6px;
+        }
+
+        .link.dimmed {
+            opacity: 0.2;
+        }
+
+        .node.dimmed {
+            opacity: 0.25;
+        }
+
+        .node.highlighted circle {
+            stroke-width: 3px;
+        }
+
+        .node.highlighted text {
+            font-weight: 700;
+        }
+
+        .node circle {
+            stroke: #ffffff;
+            stroke-width: 2px;
+        }
+
+        .node text {
+            font-weight: 400;
+            text-anchor: middle;
+            dominant-baseline: central;
+            pointer-events: none;
+            font-family: "Helvetica Neue", Arial, sans-serif;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div id="legend-container">
+        <div class="custom-legend" id="legend"></div>
+    </div>
+
+    <svg class="network"></svg>
+
+    <script>
+
+        var nodes = [{"id":"Advanced Manufacturing","id2":0,"x":-2.3134,"y":0.4696,"color":"#D55E00","parent":"Manufacturing & Industry","size":1.5},{"id":"Advanced Materials","id2":1,"x":-0.586,"y":0.5636,"color":"#D55E00","parent":"Manufacturing & Industry","size":1.5},{"id":"Aeronautics","id2":2,"x":1.4387,"y":-0.4652,"color":"#0072B2","parent":"Mobility","size":1.5},{"id":"Artificial Intelligence","id2":3,"x":0.2806,"y":-1.1697,"color":"#56B4E9","parent":"Digital","size":1.5},{"id":"Automotive","id2":4,"x":0.8264,"y":1.2435,"color":"#0072B2","parent":"Mobility","size":1.5},{"id":"Batteries","id2":5,"x":0.8677,"y":0.8817,"color":"#0072B2","parent":"Mobility","size":1.5},{"id":"Biofuels","id2":6,"x":-0.833,"y":2.5393,"color":"#009E73","parent":"Energy & Environment","size":1.5},{"id":"Biomass Energy","id2":24,"x":-1.1282,"y":3.7585,"color":"#009E73","parent":"Energy & Environment","size":1.5},{"id":"Biomaterials","id2":7,"x":-1.2531,"y":1.8546,"color":"#009E73","parent":"Energy & Environment","size":1.5},{"id":"Biotechnology","id2":8,"x":-1.8131,"y":1.464,"color":"#CC79A7","parent":"Health & Food","size":1.5},{"id":"Carbon Capture & Storage","id2":9,"x":0.7037,"y":3.1012,"color":"#009E73","parent":"Energy & Environment","size":1.5},{"id":"Chemical Engineering","id2":10,"x":-0.0595,"y":2.3111,"color":"#D55E00","parent":"Manufacturing & Industry","size":1.5},{"id":"Cloud and Edge Computing","id2":11,"x":0.7366,"y":-2.7228,"color":"#56B4E9","parent":"Digital","size":1.5},{"id":"Cybersecurity","id2":12,"x":1.445,"y":-2.0319,"color":"#56B4E9","parent":"Digital","size":1.5},{"id":"Electrical Machinery & Apparatus","id2":13,"x":1.0173,"y":-0.878,"color":"#D55E00","parent":"Manufacturing & Industry","size":1.5},{"id":"Electrical Vehicles & Charging Infrastructure","id2":14,"x":2.1201,"y":0.9279,"color":"#0072B2","parent":"Mobility","size":1.5},{"id":"Energy Efficiency","id2":15,"x":3.2837,"y":-0.048,"color":"#009E73","parent":"Energy & Environment","size":1.5},{"id":"Food Technology","id2":32,"x":-2.7938,"y":2.5568,"color":"#CC79A7","parent":"Health & Food","size":1.5},{"id":"Geothermal Energy","id2":16,"x":2.8536,"y":2.9099,"color":"#009E73","parent":"Energy & Environment","size":1.5},{"id":"Green Building","id2":35,"x":3.6585,"y":1.0984,"color":"#009E73","parent":"Energy & Environment","size":1.5},{"id":"Heat Pumps","id2":28,"x":3.7371,"y":0.2435,"color":"#009E73","parent":"Energy & Environment","size":1.5},{"id":"Hydroelectric Power","id2":17,"x":3.0324,"y":1.1228,"color":"#009E73","parent":"Energy & Environment","size":1.5},{"id":"Hydrogen Fuel Cells","id2":29,"x":1.0256,"y":2.6177,"color":"#009E73","parent":"Energy & Environment","size":1.5},{"id":"Machine Tools","id2":18,"x":-2.7309,"y":-1.0563,"color":"#D55E00","parent":"Manufacturing & Industry","size":1.5},{"id":"Materials & Metallurgy","id2":26,"x":-1.7193,"y":0.1765,"color":"#D55E00","parent":"Manufacturing & Industry","size":1.5},{"id":"Medical Devices","id2":36,"x":-1.0024,"y":0.0794,"color":"#CC79A7","parent":"Health & Food","size":1.5},{"id":"Nanotechnologies","id2":19,"x":-0.3024,"y":0.9976,"color":"#D55E00","parent":"Manufacturing & Industry","size":1.5},{"id":"Nuclear Energy","id2":39,"x":-0.9194,"y":-1.353,"color":"#009E73","parent":"Energy & Environment","size":1.5},{"id":"Pharmaceuticals","id2":25,"x":-1.7205,"y":1.0086,"color":"#CC79A7","parent":"Health & Food","size":1.5},{"id":"Recycling Technologies","id2":20,"x":-0.2951,"y":3.6374,"color":"#009E73","parent":"Energy & Environment","size":1.5},{"id":"Robotics","id2":33,"x":0.2358,"y":0.075,"color":"#D55E00","parent":"Manufacturing & Industry","size":1.5},{"id":"Semiconductors","id2":21,"x":0.2202,"y":-0.408,"color":"#56B4E9","parent":"Digital","size":1.5},{"id":"Smart Factories","id2":37,"x":-1.6401,"y":-2.2103,"color":"#D55E00","parent":"Manufacturing & Industry","size":1.5},{"id":"Smart Grid","id2":27,"x":2.0865,"y":-0.3319,"color":"#009E73","parent":"Energy & Environment","size":1.5},{"id":"Solar Energy","id2":31,"x":1.4568,"y":0.2665,"color":"#009E73","parent":"Energy & Environment","size":1.5},{"id":"Sustainable Agriculture","id2":22,"x":1.1406,"y":4.0354,"color":"#009E73","parent":"Energy & Environment","size":1.5},{"id":"Telecommunications","id2":30,"x":0.5654,"y":-1.4279,"color":"#56B4E9","parent":"Digital","size":1.5},{"id":"Textile & Paper Machines","id2":38,"x":-2.5221,"y":1.3366,"color":"#D55E00","parent":"Manufacturing & Industry","size":1.5},{"id":"Water Management","id2":34,"x":1.4134,"y":2.0177,"color":"#009E73","parent":"Energy & Environment","size":1.5},{"id":"Wind Energy","id2":23,"x":2.6801,"y":-0.625,"color":"#009E73","parent":"Energy & Environment","size":1.5}] ;
+
+        var links =  [{"source":"Advanced Manufacturing","target":"Machine Tools","weight":0.0849},{"source":"Advanced Materials","target":"Materials & Metallurgy","weight":0.0429},{"source":"Advanced Materials","target":"Nanotechnologies","weight":0.0967},{"source":"Aeronautics","target":"Robotics","weight":0.0249},{"source":"Artificial Intelligence","target":"Cybersecurity","weight":0.1314},{"source":"Artificial Intelligence","target":"Medical Devices","weight":0.0357},{"source":"Automotive","target":"Electrical Vehicles & Charging Infrastructure","weight":0.0766},{"source":"Batteries","target":"Electrical Vehicles & Charging Infrastructure","weight":0.0597},{"source":"Batteries","target":"Hydrogen Fuel Cells","weight":0.0644},{"source":"Biofuels","target":"Biomass Energy","weight":0.1221},{"source":"Biofuels","target":"Chemical Engineering","weight":0.0474},{"source":"Biomaterials","target":"Food Technology","weight":0.0443},{"source":"Biomaterials","target":"Nanotechnologies","weight":0.0613},{"source":"Biomaterials","target":"Textile & Paper Machines","weight":0.015},{"source":"Biotechnology","target":"Food Technology","weight":0.0544},{"source":"Biotechnology","target":"Medical Devices","weight":0.0305},{"source":"Biotechnology","target":"Pharmaceuticals","weight":0.0994},{"source":"Carbon Capture & Storage","target":"Chemical Engineering","weight":0.0743},{"source":"Chemical Engineering","target":"Hydrogen Fuel Cells","weight":0.0664},{"source":"Chemical Engineering","target":"Water Management","weight":0.0423},{"source":"Cloud and Edge Computing","target":"Telecommunications","weight":0.0663},{"source":"Cybersecurity","target":"Telecommunications","weight":0.047},{"source":"Electrical Machinery & Apparatus","target":"Smart Grid","weight":0.074},{"source":"Electrical Vehicles & Charging Infrastructure","target":"Smart Grid","weight":0.0336},{"source":"Energy Efficiency","target":"Green Building","weight":0.0366},{"source":"Energy Efficiency","target":"Heat Pumps","weight":0.0692},{"source":"Energy Efficiency","target":"Solar Energy","weight":0.029},{"source":"Geothermal Energy","target":"Green Building","weight":0.0188},{"source":"Hydroelectric Power","target":"Water Management","weight":0.0455},{"source":"Hydroelectric Power","target":"Wind Energy","weight":0.1238},{"source":"Machine Tools","target":"Materials & Metallurgy","weight":0.0878},{"source":"Machine Tools","target":"Smart Factories","weight":0.031},{"source":"Nanotechnologies","target":"Semiconductors","weight":0.0517},{"source":"Electrical Machinery & Apparatus","target":"Nuclear Energy","weight":0.015},{"source":"Recycling Technologies","target":"Sustainable Agriculture","weight":0.0292},{"source":"Artificial Intelligence","target":"Robotics","weight":0.0456},{"source":"Semiconductors","target":"Solar Energy","weight":0.0637},{"source":"Cybersecurity","target":"Smart Grid","weight":0.0343},{"source":"Sustainable Agriculture","target":"Water Management","weight":0.0352},{"source":"Cybersecurity","target":"Artificial Intelligence","weight":0.1314},{"source":"Wind Energy","target":"Hydroelectric Power","weight":0.1238},{"source":"Biomass Energy","target":"Biofuels","weight":0.1221},{"source":"Pharmaceuticals","target":"Biotechnology","weight":0.0994},{"source":"Nanotechnologies","target":"Advanced Materials","weight":0.0967},{"source":"Materials & Metallurgy","target":"Machine Tools","weight":0.0878},{"source":"Machine Tools","target":"Advanced Manufacturing","weight":0.0849},{"source":"Electrical Vehicles & Charging Infrastructure","target":"Automotive","weight":0.0766},{"source":"Chemical Engineering","target":"Carbon Capture & Storage","weight":0.0743},{"source":"Smart Grid","target":"Electrical Machinery & Apparatus","weight":0.074},{"source":"Heat Pumps","target":"Energy Efficiency","weight":0.0692},{"source":"Hydrogen Fuel Cells","target":"Chemical Engineering","weight":0.0664},{"source":"Telecommunications","target":"Cloud and Edge Computing","weight":0.0663},{"source":"Hydrogen Fuel Cells","target":"Batteries","weight":0.0644},{"source":"Solar Energy","target":"Semiconductors","weight":0.0637},{"source":"Nanotechnologies","target":"Biomaterials","weight":0.0613},{"source":"Electrical Vehicles & Charging Infrastructure","target":"Batteries","weight":0.0597},{"source":"Food Technology","target":"Biotechnology","weight":0.0544},{"source":"Semiconductors","target":"Nanotechnologies","weight":0.0517},{"source":"Materials & Metallurgy","target":"Advanced Manufacturing","weight":0.0482},{"source":"Advanced Manufacturing","target":"Materials & Metallurgy","weight":0.0482},{"source":"Biomaterials","target":"Advanced Materials","weight":0.048},{"source":"Advanced Materials","target":"Biomaterials","weight":0.048},{"source":"Chemical Engineering","target":"Biofuels","weight":0.0474},{"source":"Telecommunications","target":"Cybersecurity","weight":0.047},{"source":"Robotics","target":"Artificial Intelligence","weight":0.0456},{"source":"Water Management","target":"Hydroelectric Power","weight":0.0455},{"source":"Food Technology","target":"Biomaterials","weight":0.0443},{"source":"Cybersecurity","target":"Cloud and Edge Computing","weight":0.0436},{"source":"Cloud and Edge Computing","target":"Cybersecurity","weight":0.0436},{"source":"Materials & Metallurgy","target":"Advanced Materials","weight":0.0429},{"source":"Water Management","target":"Chemical Engineering","weight":0.0423},{"source":"Solar Energy","target":"Advanced Materials","weight":0.0416},{"source":"Advanced Materials","target":"Solar Energy","weight":0.0416},{"source":"Semiconductors","target":"Advanced Materials","weight":0.0397},{"source":"Advanced Materials","target":"Semiconductors","weight":0.0397},{"source":"Biotechnology","target":"Biomaterials","weight":0.0392},{"source":"Biomaterials","target":"Biotechnology","weight":0.0392},{"source":"Solar Energy","target":"Nanotechnologies","weight":0.0385},{"source":"Nanotechnologies","target":"Solar Energy","weight":0.0385},{"source":"Green Building","target":"Energy Efficiency","weight":0.0366},{"source":"Medical Devices","target":"Artificial Intelligence","weight":0.0357},{"source":"Water Management","target":"Sustainable Agriculture","weight":0.0352},{"source":"Hydrogen Fuel Cells","target":"Carbon Capture & Storage","weight":0.0347},{"source":"Carbon Capture & Storage","target":"Hydrogen Fuel Cells","weight":0.0347},{"source":"Smart Grid","target":"Cybersecurity","weight":0.0343},{"source":"Smart Grid","target":"Electrical Vehicles & Charging Infrastructure","weight":0.0336},{"source":"Wind Energy","target":"Smart Grid","weight":0.0326},{"source":"Smart Grid","target":"Wind Energy","weight":0.0326},{"source":"Telecommunications","target":"Artificial Intelligence","weight":0.0318},{"source":"Artificial Intelligence","target":"Telecommunications","weight":0.0318},{"source":"Smart Factories","target":"Machine Tools","weight":0.031},{"source":"Medical Devices","target":"Biotechnology","weight":0.0305},{"source":"Biotechnology","target":"Biofuels","weight":0.0303},{"source":"Biofuels","target":"Biotechnology","weight":0.0303},{"source":"Sustainable Agriculture","target":"Recycling Technologies","weight":0.0292},{"source":"Solar Energy","target":"Energy Efficiency","weight":0.029},{"source":"Batteries","target":"Advanced Materials","weight":0.0276},{"source":"Advanced Materials","target":"Batteries","weight":0.0276},{"source":"Heat Pumps","target":"Green Building","weight":0.0269},{"source":"Green Building","target":"Heat Pumps","weight":0.0269},{"source":"Robotics","target":"Aeronautics","weight":0.0249},{"source":"Water Management","target":"Solar Energy","weight":0.0245},{"source":"Solar Energy","target":"Water Management","weight":0.0245},{"source":"Biomaterials","target":"Biofuels","weight":0.0242},{"source":"Biofuels","target":"Biomaterials","weight":0.0242},{"source":"Chemical Engineering","target":"Batteries","weight":0.0237},{"source":"Batteries","target":"Chemical Engineering","weight":0.0237},{"source":"Pharmaceuticals","target":"Biomaterials","weight":0.0235},{"source":"Biomaterials","target":"Pharmaceuticals","weight":0.0235},{"source":"Semiconductors","target":"Electrical Machinery & Apparatus","weight":0.0234},{"source":"Electrical Machinery & Apparatus","target":"Semiconductors","weight":0.0234},{"source":"Cloud and Edge Computing","target":"Artificial Intelligence","weight":0.0224},{"source":"Artificial Intelligence","target":"Cloud and Edge Computing","weight":0.0224},{"source":"Advanced Materials","target":"Advanced Manufacturing","weight":0.0223},{"source":"Advanced Manufacturing","target":"Advanced Materials","weight":0.0223},{"source":"Telecommunications","target":"Semiconductors","weight":0.0211},{"source":"Semiconductors","target":"Telecommunications","weight":0.0211},{"source":"Nanotechnologies","target":"Chemical Engineering","weight":0.021},{"source":"Chemical Engineering","target":"Nanotechnologies","weight":0.021},{"source":"Pharmaceuticals","target":"Nanotechnologies","weight":0.021},{"source":"Nanotechnologies","target":"Pharmaceuticals","weight":0.021},{"source":"Chemical Engineering","target":"Advanced Materials","weight":0.0209},{"source":"Advanced Materials","target":"Chemical Engineering","weight":0.0209},{"source":"Solar Energy","target":"Heat Pumps","weight":0.0206},{"source":"Heat Pumps","target":"Solar Energy","weight":0.0206},{"source":"Recycling Technologies","target":"Biomaterials","weight":0.0198},{"source":"Biomaterials","target":"Recycling Technologies","weight":0.0198},{"source":"Smart Factories","target":"Artificial Intelligence","weight":0.0197},{"source":"Artificial Intelligence","target":"Smart Factories","weight":0.0197},{"source":"Solar Energy","target":"Smart Grid","weight":0.0197},{"source":"Smart Grid","target":"Solar Energy","weight":0.0197},{"source":"Biomaterials","target":"Advanced Manufacturing","weight":0.0196},{"source":"Advanced Manufacturing","target":"Biomaterials","weight":0.0196},{"source":"Nanotechnologies","target":"Medical Devices","weight":0.0194},{"source":"Medical Devices","target":"Nanotechnologies","weight":0.0194},{"source":"Chemical Engineering","target":"Biomass Energy","weight":0.0191},{"source":"Biomass Energy","target":"Chemical Engineering","weight":0.0191},{"source":"Green Building","target":"Geothermal Energy","weight":0.0188},{"source":"Water Management","target":"Nanotechnologies","weight":0.0188},{"source":"Nanotechnologies","target":"Water Management","weight":0.0188},{"source":"Semiconductors","target":"Artificial Intelligence","weight":0.0187},{"source":"Recycling Technologies","target":"Chemical Engineering","weight":0.0187},{"source":"Chemical Engineering","target":"Recycling Technologies","weight":0.0187},{"source":"Artificial Intelligence","target":"Semiconductors","weight":0.0187},{"source":"Biofuels","target":"Automotive","weight":0.0186},{"source":"Automotive","target":"Biofuels","weight":0.0186},{"source":"Automotive","target":"Aeronautics","weight":0.0185},{"source":"Aeronautics","target":"Automotive","weight":0.0185},{"source":"Solar Energy","target":"Artificial Intelligence","weight":0.0183},{"source":"Artificial Intelligence","target":"Solar Energy","weight":0.0183},{"source":"Batteries","target":"Automotive","weight":0.0182},{"source":"Automotive","target":"Batteries","weight":0.0182},{"source":"Materials & Metallurgy","target":"Biotechnology","weight":0.0181},{"source":"Biotechnology","target":"Materials & Metallurgy","weight":0.0181},{"source":"Geothermal Energy","target":"Carbon Capture & Storage","weight":0.0175},{"source":"Carbon Capture & Storage","target":"Geothermal Energy","weight":0.0175},{"source":"Smart Grid","target":"Green Building","weight":0.0175},{"source":"Green Building","target":"Smart Grid","weight":0.0175},{"source":"Telecommunications","target":"Aeronautics","weight":0.0172},{"source":"Smart Grid","target":"Artificial Intelligence","weight":0.0172},{"source":"Artificial Intelligence","target":"Smart Grid","weight":0.0172},{"source":"Aeronautics","target":"Telecommunications","weight":0.0172},{"source":"Robotics","target":"Medical Devices","weight":0.017},{"source":"Medical Devices","target":"Robotics","weight":0.017},{"source":"Nanotechnologies","target":"Batteries","weight":0.0168},{"source":"Batteries","target":"Nanotechnologies","weight":0.0168},{"source":"Electrical Machinery & Apparatus","target":"Batteries","weight":0.0167},{"source":"Batteries","target":"Electrical Machinery & Apparatus","weight":0.0167},{"source":"Chemical Engineering","target":"Biomaterials","weight":0.0166},{"source":"Biomaterials","target":"Chemical Engineering","weight":0.0166},{"source":"Materials & Metallurgy","target":"Biomaterials","weight":0.0164},{"source":"Biomaterials","target":"Materials & Metallurgy","weight":0.0164},{"source":"Telecommunications","target":"Electrical Machinery & Apparatus","weight":0.0162},{"source":"Electrical Machinery & Apparatus","target":"Telecommunications","weight":0.0162},{"source":"Carbon Capture & Storage","target":"Biomaterials","weight":0.0158},{"source":"Biomaterials","target":"Carbon Capture & Storage","weight":0.0158},{"source":"Wind Energy","target":"Electrical Machinery & Apparatus","weight":0.0155},{"source":"Electrical Machinery & Apparatus","target":"Wind Energy","weight":0.0155},{"source":"Telecommunications","target":"Advanced Materials","weight":0.0151},{"source":"Nanotechnologies","target":"Biotechnology","weight":0.0151},{"source":"Biotechnology","target":"Nanotechnologies","weight":0.0151},{"source":"Advanced Materials","target":"Telecommunications","weight":0.0151},{"source":"Textile & Paper Machines","target":"Biomaterials","weight":0.015},{"source":"Nuclear Energy","target":"Electrical Machinery & Apparatus","weight":0.015},{"source":"Smart Grid","target":"Energy Efficiency","weight":0.015},{"source":"Energy Efficiency","target":"Smart Grid","weight":0.015},{"source":"Smart Grid","target":"Batteries","weight":0.0149},{"source":"Batteries","target":"Smart Grid","weight":0.0149},{"source":"Pharmaceuticals","target":"Medical Devices","weight":0.0139},{"source":"Medical Devices","target":"Pharmaceuticals","weight":0.0139},{"source":"Biotechnology","target":"Advanced Manufacturing","weight":0.0135},{"source":"Wind Energy","target":"Aeronautics","weight":0.0135},{"source":"Robotics","target":"Automotive","weight":0.0135},{"source":"Advanced Manufacturing","target":"Biotechnology","weight":0.0135},{"source":"Automotive","target":"Robotics","weight":0.0135},{"source":"Aeronautics","target":"Wind Energy","weight":0.0135},{"source":"Robotics","target":"Nanotechnologies","weight":0.0129},{"source":"Nanotechnologies","target":"Robotics","weight":0.0129},{"source":"Nanotechnologies","target":"Materials & Metallurgy","weight":0.0126},{"source":"Materials & Metallurgy","target":"Nanotechnologies","weight":0.0126},{"source":"Nuclear Energy","target":"Materials & Metallurgy","weight":0.0121},{"source":"Materials & Metallurgy","target":"Nuclear Energy","weight":0.0121},{"source":"Textile & Paper Machines","target":"Advanced Materials","weight":0.0093},{"source":"Advanced Materials","target":"Textile & Paper Machines","weight":0.0093}] ;
+
+        var svg = d3.select("svg.network");
+        var svgNode = svg.node();
+        var REFERENCE_WIDTH = 1100;
+        var BASE_RADIUS = 46;
+
+        var extentX = d3.extent(nodes, function (d) { return d.x; });
+        var extentY = d3.extent(nodes, function (d) { return d.y; });
+
+        nodes.forEach(function (node) {
+            node.dataX = node.x;
+            node.dataY = node.y;
+        });
+
+        var width, height, nodeRadius, horizontalBounds;
+
+        function recalcLayout() {
+            width = (svgNode && svgNode.clientWidth) || window.innerWidth;
+            height = (svgNode && svgNode.clientHeight) || Math.round(window.innerHeight * 0.9);
+            nodeRadius = Math.max(20, Math.min(BASE_RADIUS, Math.round(BASE_RADIUS * (width / REFERENCE_WIDTH))));
+            var padding = nodeRadius * 2;
+            var horPadding = Math.max(10, nodeRadius * 0.25);
+
+            var availableWidth = Math.max(width - padding * 2, padding);
+            var availableHeight = Math.max(height - padding * 2, padding);
+
+            var baseLeft = padding;
+            var baseRight = padding + availableWidth;
+
+            var minXBound = baseLeft + horPadding + nodeRadius;
+            var maxXBound = baseRight - horPadding - nodeRadius;
+
+            if (maxXBound <= minXBound) {
+                var midpoint = (baseLeft + baseRight) / 2;
+                minXBound = midpoint - 1;
+                maxXBound = midpoint + 1;
+            }
+
+            horizontalBounds = { min: minXBound, max: maxXBound };
+
+            var scaleX = d3.scaleLinear().domain(extentX).range([horizontalBounds.min, horizontalBounds.max]);
+            var scaleY = d3.scaleLinear().domain(extentY).range([padding, padding + availableHeight]);
+
+            nodes.forEach(function (node) {
+                var targetX = clampX(scaleX(node.dataX));
+                var targetY = scaleY(node.dataY);
+                node.originalX = targetX;
+                node.originalY = targetY;
+            });
+
+            svg.attr("viewBox", [0, 0, width, height]).attr("preserveAspectRatio", "xMidYMid meet");
+        }
+
+        function clampX(value) {
+            return Math.max(horizontalBounds.min, Math.min(horizontalBounds.max, value));
+        }
+
+        recalcLayout();
+
+        nodes.forEach(function (node) {
+            node.x = node.originalX;
+            node.y = node.originalY;
+        });
+
+        var container = svg.append("g");
+
+        var zoomBehavior = d3.zoom()
+            .scaleExtent([0.6, 3])
+            .on("zoom", function (event) {
+                container.attr("transform", event.transform);
+            });
+
+        svg.call(zoomBehavior);
+
+        var nodeById = new Map(nodes.map(function (node) {
+            return [node.id, node];
+        }));
+
+        var linkData = links.map(function (link) {
+            return {
+                source: nodeById.get(link.source),
+                target: nodeById.get(link.target),
+                weight: link.weight
+            };
+        }).filter(function (link) {
+            return link.source && link.target;
+        });
+
+        var linkExtent = linkData.length ? d3.extent(linkData, function (d) { return d.weight || 1; }) : [1, 1];
+        if (linkExtent[0] === linkExtent[1]) {
+            linkExtent[1] = linkExtent[0] + 1;
+        }
+
+        var linkWidth = d3.scaleSqrt()
+            .domain(linkExtent)
+            .range([0.6, 4]);
+
+        var link = container.append("g")
+            .attr("stroke-linecap", "round")
+            .selectAll("line")
+            .data(linkData)
+            .join("line")
+            .attr("class", "link")
+            .attr("stroke-width", function (d) { return linkWidth(d.weight || 1); });
+
+        var adjacency = new Map();
+
+        linkData.forEach(function (link) {
+            var sourceId = link.source.id;
+            var targetId = link.target.id;
+
+            if (!adjacency.has(sourceId)) {
+                adjacency.set(sourceId, new Set());
+            }
+
+            if (!adjacency.has(targetId)) {
+                adjacency.set(targetId, new Set());
+            }
+
+            adjacency.get(sourceId).add(targetId);
+            adjacency.get(targetId).add(sourceId);
+        });
+
+        var node = container.append("g")
+            .selectAll("g")
+            .data(nodes)
+            .join("g")
+            .attr("class", "node")
+            .call(d3.drag()
+                .on("start", dragstarted)
+                .on("drag", dragged)
+                .on("end", dragended))
+            .on("mouseenter", highlightConnected)
+            .on("mouseleave", resetHighlight);
+
+        node.append("circle")
+            .attr("r", nodeRadius)
+            .attr("fill", function (d) { return d.color; });
+
+        node.append("text")
+            .attr("class", "node-label")
+            .attr("fill", function (d) {
+                return getContrastingTextColor(d.color);
+            })
+            .style("fill", function (d) {
+                return getContrastingTextColor(d.color);
+            })
+            .call(wrapText, nodeRadius);
+
+        node.append("title")
+            .text(function (d) {
+                return d.id + (d.parent ? " (" + d.parent + ")" : "");
+            });
+
+        renderLegend();
+
+        var simulation = d3.forceSimulation(nodes)
+            .alpha(0.9)
+            .alphaDecay(0.09)
+            .force("collide", d3.forceCollide(nodeRadius + 8).strength(0.95).iterations(4))
+            .force("x", d3.forceX(function (d) { return d.originalX; }).strength(1))
+            .force("y", d3.forceY(function (d) { return d.originalY; }).strength(1))
+            .on("tick", ticked);
+
+        var resizeTimer;
+        window.addEventListener("resize", function () {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(function () {
+                recalcLayout();
+
+                node.select("circle").attr("r", nodeRadius);
+                node.select("text").call(wrapText, nodeRadius);
+
+                simulation
+                    .force("collide", d3.forceCollide(nodeRadius + 8).strength(0.95).iterations(4))
+                    .force("x", d3.forceX(function (d) { return d.originalX; }).strength(1))
+                    .force("y", d3.forceY(function (d) { return d.originalY; }).strength(1))
+                    .alpha(0.8)
+                    .restart();
+            }, 150);
+        });
+
+        function ticked() {
+            nodes.forEach(function (d) {
+                d.x = clampX(d.x);
+                if (d.fx != null) {
+                    d.fx = clampX(d.fx);
+                }
+            });
+
+            link
+                .attr("x1", function (d) { return d.source.x; })
+                .attr("y1", function (d) { return d.source.y; })
+                .attr("x2", function (d) { return d.target.x; })
+                .attr("y2", function (d) { return d.target.y; });
+
+            node.attr("transform", function (d) {
+                return "translate(" + d.x + "," + d.y + ")";
+            });
+        }
+
+        function dragstarted(event, d) {
+            if (!event.active) {
+                simulation.alphaTarget(0.3).restart();
+            }
+            d.fx = clampX(d.x);
+            d.fy = d.y;
+        }
+
+        function dragged(event, d) {
+            var clampedX = clampX(event.x);
+            d.fx = clampedX;
+            d.fy = event.y;
+            d.x = clampedX;
+            d.y = event.y;
+        }
+
+        function dragended(event, d) {
+            if (!event.active) {
+                simulation.alphaTarget(0);
+            }
+            d.fx = null;
+            d.fy = null;
+        }
+
+        function darkenColor(hexColor, factor) {
+            factor = factor || 0.5;
+            var hex = hexColor.trim().replace("#", "");
+            if (hex.length === 3) {
+                hex = hex.split("").map(function (ch) { return ch + ch; }).join("");
+            }
+
+            var r = parseInt(hex.slice(0, 2), 16);
+            var g = parseInt(hex.slice(2, 4), 16);
+            var b = parseInt(hex.slice(4, 6), 16);
+
+            r = Math.round(r * factor);
+            g = Math.round(g * factor);
+            b = Math.round(b * factor);
+
+            return "#" + [r, g, b].map(function (val) {
+                var hexVal = val.toString(16);
+                return hexVal.length === 1 ? "0" + hexVal : hexVal;
+            }).join("");
+        }
+
+        function highlightConnected(event, nodeDatum) {
+            var neighbors = adjacency.get(nodeDatum.id) || new Set();
+            var activeIds = new Set(neighbors);
+            activeIds.add(nodeDatum.id);
+
+            node.each(function (d) {
+                var isActive = activeIds.has(d.id);
+                var nodeElement = d3.select(this);
+                nodeElement
+                    .classed("highlighted", isActive)
+                    .classed("dimmed", !isActive);
+
+                if (isActive) {
+                    var darkerColor = darkenColor(d.color, 0.6);
+                    nodeElement.select("circle").style("stroke", darkerColor);
+                }
+            });
+
+            link.each(function (l) {
+                var isActive = l.source.id === nodeDatum.id || l.target.id === nodeDatum.id;
+                d3.select(this)
+                    .classed("highlighted", isActive)
+                    .classed("dimmed", !isActive);
+            });
+        }
+
+        function resetHighlight() {
+            node.classed("highlighted", false)
+                .classed("dimmed", false)
+                .select("circle").style("stroke", null);
+            link.classed("highlighted", false)
+                .classed("dimmed", false);
+        }
+
+        function renderLegend() {
+            var legend = d3.select("#legend");
+            if (legend.empty()) {
+                return;
+            }
+
+            legend.attr("role", "list");
+
+            var parentColorMap = new Map();
+            nodes.forEach(function (node) {
+                var parentName = node.parent || "Other";
+                if (!parentColorMap.has(parentName)) {
+                    parentColorMap.set(parentName, node.color || "#6c6f7d");
+                }
+            });
+
+            var legendData = Array.from(parentColorMap, function (entry) {
+                return { parent: entry[0], color: entry[1] };
+            });
+
+            var legendItems = legend.selectAll(".legend-item")
+                .data(legendData, function (d) { return d.parent; });
+
+            legendItems.exit().remove();
+
+            var legendEnter = legendItems.enter()
+                .append("div")
+                .attr("class", "legend-item")
+                .attr("role", "listitem");
+
+            legendEnter.append("span")
+                .attr("class", "legend-square");
+
+            legendEnter.append("span")
+                .attr("class", "legend-label");
+
+            legendItems = legendEnter.merge(legendItems);
+
+            legendItems.select(".legend-square")
+                .style("background-color", function (d) { return d.color; });
+
+            legendItems.select(".legend-label")
+                .text(function (d) { return d.parent; });
+        }
+
+        function isColorDark(hexColor) {
+            if (!hexColor) {
+                return false;
+            }
+
+            var hex = hexColor.trim().replace("#", "");
+            if (hex.length === 3) {
+                hex = hex.split("").map(function (ch) { return ch + ch; }).join("");
+            }
+
+            if (hex.length !== 6) {
+                return false;
+            }
+
+            var r = parseInt(hex.slice(0, 2), 16) / 255;
+            var g = parseInt(hex.slice(2, 4), 16) / 255;
+            var b = parseInt(hex.slice(4, 6), 16) / 255;
+
+            var convert = function (channel) {
+                return channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+            };
+
+            var lum = 0.2126 * convert(r) + 0.7152 * convert(g) + 0.0722 * convert(b);
+            return lum < 0.55;
+        }
+
+        function getContrastingTextColor(hexColor) {
+            return isColorDark(hexColor) ? "#ffffff" : "#1b1d21";
+        }
+
+        function wrapText(selection, radius) {
+            var diameter = radius * 2;
+            var maxWidth = diameter * 0.85;
+            var maxHeight = diameter * 0.85;
+            var lineHeightMultiplier = 1.15;
+            var minFontSize = 4;
+
+            selection.each(function (d) {
+                var text = d3.select(this);
+                var label = (d.id || "").trim();
+
+                text.selectAll("tspan").remove();
+                text.text("");
+
+                if (!label) {
+                    return;
+                }
+
+                var words = label.split(/\s+/).filter(function (word) { return word.length; });
+                if (!words.length) {
+                    text.append("tspan")
+                        .attr("x", 0)
+                        .attr("y", 0)
+                        .text(label);
+                    return;
+                }
+
+                var maxFontSize = Math.min(13, radius * 0.45);
+                var startingFontSize = Math.max(Math.round(maxFontSize), minFontSize);
+                var bestFit = null;
+
+                for (var fontSize = startingFontSize; fontSize >= minFontSize; fontSize -= 1) {
+                    var layout = layoutLines(text, words, fontSize, lineHeightMultiplier, maxWidth);
+                    bestFit = layout;
+                    var totalHeight = layout.lines.length * layout.lineHeight;
+
+                    if (layout.maxLineWidth <= maxWidth && totalHeight <= maxHeight) {
+                        break;
+                    }
+                }
+
+                if (!bestFit) {
+                    bestFit = {
+                        lines: [label],
+                        fontSize: minFontSize,
+                        lineHeight: Math.round(minFontSize * lineHeightMultiplier)
+                    };
+                }
+
+                text.style("font-size", bestFit.fontSize + "px");
+                text.selectAll("tspan").remove();
+
+                var offset = (bestFit.lines.length - 1) * bestFit.lineHeight / 2;
+
+                bestFit.lines.forEach(function (line, index) {
+                    text.append("tspan")
+                        .attr("x", 0)
+                        .attr("y", -offset + index * bestFit.lineHeight)
+                        .text(line);
+                });
+            });
+
+            function layoutLines(text, words, fontSize, lineHeightMultiplier, maxWidth) {
+                text.style("font-size", fontSize + "px");
+                text.selectAll("tspan").remove();
+
+                var lines = [];
+                var currentLine = [];
+                var maxLineWidth = 0;
+
+                words.forEach(function (word) {
+                    currentLine.push(word);
+                    var tester = text.append("tspan")
+                        .attr("x", 0)
+                        .attr("y", 0)
+                        .text(currentLine.join(" "));
+                    var lineLength = tester.node().getComputedTextLength();
+                    tester.remove();
+
+                    if (lineLength > maxWidth && currentLine.length > 1) {
+                        currentLine.pop();
+                        var finalized = currentLine.join(" ");
+                        var measureFinal = text.append("tspan")
+                            .attr("x", 0)
+                            .attr("y", 0)
+                            .text(finalized);
+                        var finalLength = measureFinal.node().getComputedTextLength();
+                        measureFinal.remove();
+
+                        lines.push(finalized);
+                        maxLineWidth = Math.max(maxLineWidth, finalLength);
+
+                        currentLine = [word];
+                        var measureWord = text.append("tspan")
+                            .attr("x", 0)
+                            .attr("y", 0)
+                            .text(word);
+                        var wordLength = measureWord.node().getComputedTextLength();
+                        measureWord.remove();
+                        maxLineWidth = Math.max(maxLineWidth, wordLength);
+                    } else {
+                        maxLineWidth = Math.max(maxLineWidth, lineLength);
+                    }
+                });
+
+                if (currentLine.length) {
+                    var finalLine = currentLine.join(" ");
+                    var finalTester = text.append("tspan")
+                        .attr("x", 0)
+                        .attr("y", 0)
+                        .text(finalLine);
+                    var finalLineLength = finalTester.node().getComputedTextLength();
+                    finalTester.remove();
+
+                    lines.push(finalLine);
+                    maxLineWidth = Math.max(maxLineWidth, finalLineLength);
+                }
+
+                var lineHeight = Math.max(Math.round(fontSize * lineHeightMultiplier), Math.ceil(fontSize));
+
+                return {
+                    lines: lines,
+                    fontSize: fontSize,
+                    lineHeight: lineHeight,
+                    maxLineWidth: maxLineWidth
+                };
+            }
+        }
+
+    </script>
+
+</body>
+
+</html>

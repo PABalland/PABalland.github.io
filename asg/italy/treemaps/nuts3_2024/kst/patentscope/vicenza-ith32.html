@@ -1,0 +1,386 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+.knitr .inline{background:#f7f7f7;border:1px solid #B0B0B0;}
+.error{font-weight:bold;color:#FF0000;}
+.warning{font-weight:bold;}
+.message{font-style:italic;}
+.source,.output,.warning,.error,.message{padding:0 1em;border:1px solid #F7F7F7;}
+.source{background:#f5f5f5;}
+.hl.num{color:#AF0F91;}
+.hl.str{color:#317ECC;}
+.hl.com{color:#AD95AF;font-style:italic;}
+.hl.opt{color:#000;}
+.hl.std{color:#585858;}
+.hl.kwa{color:#295F94;font-weight:bold;}
+.hl.kwb{color:#B05A65;}
+.hl.kwc{color:#55aa55;}
+.hl.kwd{color:#BC5A65;font-weight:bold;}
+body{margin:0;overflow:hidden;font-family:Arial,Helvetica,sans-serif;}
+.container{display:flex;flex-direction:column;height:100vh;}
+#chart{flex:1 1 auto;}
+.legend{display:flex;justify-content:center;padding:12px 0;}
+.legend-item{display:flex;align-items:center;margin:0 24px;font-size:28px;}
+.box{width:28px;height:28px;margin-right:10px;border:none;}
+.pos{background:#2d7c2d;}
+.neg{background:#8B1A0F;}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3plus-hierarchy@1"></script>
+</head>
+<body>
+<div class="container">
+  <div id="chart"></div>
+  <div class="legend">
+    <div class="legend-item"><span class="box pos"></span><span>Techn. RCA &gt; 1</span></div>
+    <div class="legend-item"><span class="box neg"></span><span>Techn. RCA &lt; 1</span></div>
+  </div>
+</div>
+
+<script>
+var data= [
+  {
+    "domain": "Advanced Manufacturing",
+    "geo": "Vicenza (ITH32)",
+    "count": 55,
+    "rca": 2.74,
+    "share": 15.7143,
+    "share_d": 5.7335,
+    "reldens": 34.25,
+    "comp_PA": 72.52,
+    "comp_TCI": 53.42,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Manufacturing & Industry",
+    "color": "#478A47",
+    "id": "Advanced Manufacturing",
+    "value": 55
+  },
+  {
+    "domain": "Advanced Materials",
+    "geo": "Vicenza (ITH32)",
+    "count": 43,
+    "rca": 0.94,
+    "share": 12.2857,
+    "share_d": 13.0195,
+    "reldens": 53.96,
+    "comp_PA": 76.84,
+    "comp_TCI": 95.26,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Manufacturing & Industry",
+    "color": "#D1CDCD",
+    "id": "Advanced Materials",
+    "value": 43
+  },
+  {
+    "domain": "Aeronautics",
+    "geo": "Vicenza (ITH32)",
+    "count": 4,
+    "rca": 0.56,
+    "share": 1.1429,
+    "share_d": 2.0338,
+    "reldens": 37.46,
+    "comp_PA": 70.79,
+    "comp_TCI": 67.59,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Mobility",
+    "color": "#C19E9E",
+    "id": "Aeronautics",
+    "value": 4
+  },
+  {
+    "domain": "Artificial Intelligence",
+    "geo": "Vicenza (ITH32)",
+    "count": 6,
+    "rca": 0.33,
+    "share": 1.7143,
+    "share_d": 5.1483,
+    "reldens": 39.76,
+    "comp_PA": 82.26,
+    "comp_TCI": 59.65,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Digital",
+    "color": "#B47979",
+    "id": "Artificial Intelligence",
+    "value": 6
+  },
+  {
+    "domain": "Automotive",
+    "geo": "Vicenza (ITH32)",
+    "count": 13,
+    "rca": 0.25,
+    "share": 3.7143,
+    "share_d": 14.8962,
+    "reldens": 33.92,
+    "comp_PA": 75.78,
+    "comp_TCI": 0,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Mobility",
+    "color": "#AF6A6A",
+    "id": "Automotive",
+    "value": 13
+  },
+  {
+    "domain": "Batteries",
+    "geo": "Vicenza (ITH32)",
+    "count": 5,
+    "rca": 0.25,
+    "share": 1.4286,
+    "share_d": 5.8289,
+    "reldens": 49.13,
+    "comp_PA": 81.26,
+    "comp_TCI": 17.7,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Mobility",
+    "color": "#AF6A6A",
+    "id": "Batteries",
+    "value": 5
+  },
+  {
+    "domain": "Biotechnology",
+    "geo": "Vicenza (ITH32)",
+    "count": 19,
+    "rca": 0.57,
+    "share": 5.4286,
+    "share_d": 9.4584,
+    "reldens": 64.75,
+    "comp_PA": 77.22,
+    "comp_TCI": 99.98,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Health & Food",
+    "color": "#C19F9F",
+    "id": "Biotechnology",
+    "value": 19
+  },
+  {
+    "domain": "Cloud and Edge Computing",
+    "geo": "Vicenza (ITH32)",
+    "count": 1,
+    "rca": 12.29,
+    "share": 0.2857,
+    "share_d": 0.0233,
+    "reldens": 39.52,
+    "comp_PA": 83.61,
+    "comp_TCI": 100,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Digital",
+    "color": "#006400",
+    "id": "Cloud and Edge Computing",
+    "value": 1
+  },
+  {
+    "domain": "Cybersecurity",
+    "geo": "Vicenza (ITH32)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 0.0598,
+    "reldens": 14.52,
+    "comp_PA": 87.19,
+    "comp_TCI": 77.03,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Digital",
+    "color": "darkred",
+    "id": "Cybersecurity",
+    "value": 0
+  },
+  {
+    "domain": "Electrical Machinery & Apparatus",
+    "geo": "Vicenza (ITH32)",
+    "count": 61,
+    "rca": 1.16,
+    "share": 17.4286,
+    "share_d": 14.9736,
+    "reldens": 17.94,
+    "comp_PA": 79.27,
+    "comp_TCI": 18.75,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Manufacturing & Industry",
+    "color": "#9DB79D",
+    "id": "Electrical Machinery & Apparatus",
+    "value": 61
+  },
+  {
+    "domain": "Electrical Vehicles & Charging Infrastructure",
+    "geo": "Vicenza (ITH32)",
+    "count": 5,
+    "rca": 0.54,
+    "share": 1.4286,
+    "share_d": 2.6351,
+    "reldens": 39.88,
+    "comp_PA": 77.02,
+    "comp_TCI": 10.03,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Mobility",
+    "color": "#C09B9B",
+    "id": "Electrical Vehicles & Charging Infrastructure",
+    "value": 5
+  },
+  {
+    "domain": "Food Technology",
+    "geo": "Vicenza (ITH32)",
+    "count": 16,
+    "rca": 1.32,
+    "share": 4.5714,
+    "share_d": 3.452,
+    "reldens": 17.95,
+    "comp_PA": 70.62,
+    "comp_TCI": 99.29,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Health & Food",
+    "color": "#8AAC8A",
+    "id": "Food Technology",
+    "value": 16
+  },
+  {
+    "domain": "Machine Tools",
+    "geo": "Vicenza (ITH32)",
+    "count": 51,
+    "rca": 2.64,
+    "share": 14.5714,
+    "share_d": 5.5123,
+    "reldens": 51.21,
+    "comp_PA": 73.73,
+    "comp_TCI": 34.9,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Manufacturing & Industry",
+    "color": "#4A8B4A",
+    "id": "Machine Tools",
+    "value": 51
+  },
+  {
+    "domain": "Nanotechnologies",
+    "geo": "Vicenza (ITH32)",
+    "count": 0,
+    "rca": 0,
+    "share": 0,
+    "share_d": 0.3949,
+    "reldens": 19.83,
+    "comp_PA": 70.73,
+    "comp_TCI": 92.11,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Manufacturing & Industry",
+    "color": "darkred",
+    "id": "Nanotechnologies",
+    "value": 0
+  },
+  {
+    "domain": "Robotics",
+    "geo": "Vicenza (ITH32)",
+    "count": 5,
+    "rca": 0.97,
+    "share": 1.4286,
+    "share_d": 1.4685,
+    "reldens": 68.75,
+    "comp_PA": 82.35,
+    "comp_TCI": 36.92,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Manufacturing & Industry",
+    "color": "#D2D0D0",
+    "id": "Robotics",
+    "value": 5
+  },
+  {
+    "domain": "Semiconductors",
+    "geo": "Vicenza (ITH32)",
+    "count": 10,
+    "rca": 0.44,
+    "share": 2.8571,
+    "share_d": 6.5228,
+    "reldens": 53.24,
+    "comp_PA": 83.56,
+    "comp_TCI": 37.37,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Digital",
+    "color": "#BB8C8C",
+    "id": "Semiconductors",
+    "value": 10
+  },
+  {
+    "domain": "Smart Factories",
+    "geo": "Vicenza (ITH32)",
+    "count": 12,
+    "rca": 1.35,
+    "share": 3.4286,
+    "share_d": 2.5317,
+    "reldens": 42.5,
+    "comp_PA": 76.8,
+    "comp_TCI": 20.21,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Manufacturing & Industry",
+    "color": "#87AB87",
+    "id": "Smart Factories",
+    "value": 12
+  },
+  {
+    "domain": "Solar Energy",
+    "geo": "Vicenza (ITH32)",
+    "count": 3,
+    "rca": 1.32,
+    "share": 0.8571,
+    "share_d": 0.6483,
+    "reldens": 28.82,
+    "comp_PA": 67.04,
+    "comp_TCI": 72.45,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Energy & Environment",
+    "color": "#8AAC8A",
+    "id": "Solar Energy",
+    "value": 3
+  },
+  {
+    "domain": "Textile & Paper Machines",
+    "geo": "Vicenza (ITH32)",
+    "count": 40,
+    "rca": 2.67,
+    "share": 11.4286,
+    "share_d": 4.2783,
+    "reldens": 34.21,
+    "comp_PA": 72.27,
+    "comp_TCI": 63.76,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Manufacturing & Industry",
+    "color": "#498B49",
+    "id": "Textile & Paper Machines",
+    "value": 40
+  },
+  {
+    "domain": "Wind Energy",
+    "geo": "Vicenza (ITH32)",
+    "count": 1,
+    "rca": 0.21,
+    "share": 0.2857,
+    "share_d": 1.3807,
+    "reldens": 64.91,
+    "comp_PA": 60.57,
+    "comp_TCI": 95.66,
+    "parent2": "ITH3",
+    "parent3": "ITH",
+    "parent": "Energy & Environment",
+    "color": "#AC6161",
+    "id": "Wind Energy",
+    "value": 1
+  }
+] ; new d3plus.Treemap().select("#chart").data(data).groupBy(["parent3","parent","id"]).tooltipConfig({body:function(d){return"<table><tr><td>NUTS2:</td><td>"+d.parent+"</td></tr><tr><td>NUTS1:</td><td>"+d.parent3+"</td></tr><tr><td>Count:</td><td>"+d.count+"</td></tr><tr><td>RCA:</td><td>"+d.rca+"</td></tr></table>";},title:function(d){var t=d.id;return t.charAt(0).toUpperCase()+t.substr(1).toUpperCase();}}).sum("value").layoutPadding(1.25).legend(false).color("color").render();
+</script>
+</body>
+</html>
