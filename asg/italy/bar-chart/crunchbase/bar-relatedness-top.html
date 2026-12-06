@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bar chart</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  html, body { height: 100%; margin: 0; background: #fff; }
+  body { font-family: Roboto, "Helvetica Neue", Arial, sans-serif; color: #222; }
+  #chart {
+    box-sizing: border-box;
+    height: 100%;
+    padding: 16px 24px;
+    overflow-y: auto;            /* scrolls only if rows hit their minimum height */
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    grid-auto-rows: var(--rh, 30px);
+    align-content: start;
+    font-size: var(--fs, 13px);
+  }
+  .label {
+    padding-right: 0.9em;
+    text-align: right;
+    white-space: nowrap;
+    display: flex; align-items: center; justify-content: flex-end;
+  }
+  .track {
+    position: relative;
+    border-left: 1px solid #cfcfcf;
+    display: flex; align-items: center;
+    min-width: 0;
+  }
+  .track::before {               /* axis tick */
+    content: ""; position: absolute; left: -5px; top: 0;
+    width: 5px; border-top: 1px solid #cfcfcf;
+  }
+  .track.last::after {
+    content: ""; position: absolute; left: -5px; bottom: 0;
+    width: 5px; border-top: 1px solid #cfcfcf;
+  }
+  .bar { height: 78%; min-width: 1px; }
+  .value { padding-left: 0.6em; white-space: nowrap; }
+  .bar, .value { transition: width .25s; }
+</style>
+</head>
+<body>
+<div id="chart"></div>
+
+<script>
+/* ---------- DATA: add as many rows as you want ---------- */
+const data = 
+[
+  {
+    "id": "Biotechnology",
+    "count": 73,
+    "parent": "Health & Food",
+    "color": "#CC79A7"
+  },
+  {
+    "id": "Medical Devices",
+    "count": 67,
+    "parent": "Health & Food",
+    "color": "#CC79A7"
+  },
+  {
+    "id": "Food Technology",
+    "count": 65,
+    "parent": "Health & Food",
+    "color": "#CC79A7"
+  },
+  {
+    "id": "Pharmaceuticals",
+    "count": 65,
+    "parent": "Health & Food",
+    "color": "#CC79A7"
+  },
+  {
+    "id": "Sustainable Agriculture",
+    "count": 58,
+    "parent": "Energy & Environment",
+    "color": "#009E73"
+  },
+  {
+    "id": "Nanotechnologies",
+    "count": 57,
+    "parent": "Manufacturing & Industry",
+    "color": "#D55E00"
+  },
+  {
+    "id": "Biomaterials",
+    "count": 53,
+    "parent": "Energy & Environment",
+    "color": "#009E73"
+  },
+  {
+    "id": "Water Management",
+    "count": 52,
+    "parent": "Energy & Environment",
+    "color": "#009E73"
+  },
+  {
+    "id": "Artificial Intelligence",
+    "count": 49,
+    "parent": "Digital",
+    "color": "#56B4E9"
+  },
+  {
+    "id": "Nuclear Energy",
+    "count": 47,
+    "parent": "Energy & Environment",
+    "color": "#009E73"
+  },
+  {
+    "id": "Robotics",
+    "count": 45,
+    "parent": "Manufacturing & Industry",
+    "color": "#D55E00"
+  },
+  {
+    "id": "Textile & Paper Machines",
+    "count": 43,
+    "parent": "Manufacturing & Industry",
+    "color": "#D55E00"
+  },
+  {
+    "id": "Smart Factories",
+    "count": 42,
+    "parent": "Manufacturing & Industry",
+    "color": "#D55E00"
+  },
+  {
+    "id": "Wind Energy",
+    "count": 39,
+    "parent": "Energy & Environment",
+    "color": "#009E73"
+  },
+  {
+    "id": "Recycling Technologies",
+    "count": 38,
+    "parent": "Energy & Environment",
+    "color": "#009E73"
+  },
+  {
+    "id": "Aeronautics",
+    "count": 37,
+    "parent": "Mobility",
+    "color": "#0072B2"
+  },
+  {
+    "id": "Geothermal Energy",
+    "count": 37,
+    "parent": "Energy & Environment",
+    "color": "#009E73"
+  },
+  {
+    "id": "Semiconductors",
+    "count": 37,
+    "parent": "Digital",
+    "color": "#56B4E9"
+  },
+  {
+    "id": "Advanced Manufacturing",
+    "count": 36,
+    "parent": "Manufacturing & Industry",
+    "color": "#D55E00"
+  },
+  {
+    "id": "Chemical Engineering",
+    "count": 36,
+    "parent": "Manufacturing & Industry",
+    "color": "#D55E00"
+  }
+]
+;
+
+/* ---------- OPTIONS ---------- */
+const SORT_DESC  = true;   // sort bars by count, largest first
+const MIN_ROW    = 12;     // px: below this the chart scrolls instead of shrinking
+const MAX_ROW    = 40;     // px: rows never get taller than this
+const FALLBACK   = "#888"; // used if a row has no color
+
+/* ---------- RENDER ---------- */
+const chart = document.getElementById("chart");
+
+function render() {
+  const rows = SORT_DESC ? [...data].sort((a, b) => b.count - a.count) : data;
+  const max = Math.max(...rows.map(d => d.count), 1);
+
+  // a row with no color inherits the color of another row with the same parent
+  const parentColor = {};
+  rows.forEach(d => { if (d.color && !(d.parent in parentColor)) parentColor[d.parent] = d.color; });
+
+  chart.innerHTML = "";
+  rows.forEach((d, i) => {
+    const label = document.createElement("div");
+    label.className = "label";
+    label.textContent = d.id;
+
+    const track = document.createElement("div");
+    track.className = "track" + (i === rows.length - 1 ? " last" : "");
+    track.title = d.id + " (" + d.parent + "): " + d.count;
+
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    bar.style.background = d.color || parentColor[d.parent] || FALLBACK;
+    // leave ~4em on the right for the value label
+    bar.style.width = "calc((100% - 4em) * " + (d.count / max) + ")";
+
+    const value = document.createElement("div");
+    value.className = "value";
+    value.textContent = d.count;
+
+    track.append(bar, value);
+    chart.append(label, track);
+  });
+  resize();
+}
+
+function resize() {
+  const n = data.length || 1;
+  const cs = getComputedStyle(chart);
+  const avail = chart.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const rh = Math.max(MIN_ROW, Math.min(MAX_ROW, avail / n));
+  chart.style.setProperty("--rh", rh + "px");
+  chart.style.setProperty("--fs", Math.max(9, Math.min(15, rh * 0.45)) + "px");
+}
+
+window.addEventListener("resize", resize);
+render();
+</script>
+</body>
+</html>
