@@ -1,0 +1,197 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concentration of AI papers, patents and funding across urban areas, EU vs US</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Montserrat:wght@900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#111318; --muted:#4b5563; --faint:#9ca3af; --grid:#d9dce5; --axis:#c9ccd6;
+  --us:#2f4fd0; --eu:#d8392b; --band:#e6ebf8; --equal:#8f95a3;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;}
+body{font-family:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);overflow:hidden;}
+.wrap{display:flex;flex-direction:column;height:100vh;padding:22px 30px 16px;}
+.title{font-family:Montserrat,"Arial Black",Inter,sans-serif;font-weight:900;font-size:34px;line-height:1.12;
+  letter-spacing:.005em;text-transform:uppercase;text-align:center;text-wrap:balance;margin:0 auto 10px;max-width:1040px;}
+#chart{flex:1 1 auto;position:relative;min-height:0;}
+svg{display:block;width:100%;height:100%;overflow:visible;}
+.footer{display:flex;align-items:center;justify-content:center;gap:26px;flex-wrap:wrap;
+  padding-top:6px;font-size:14px;font-weight:600;color:var(--ink);}
+.lg{display:flex;align-items:center;gap:8px;}
+.sq{width:12px;height:12px;border-radius:2px;}
+.ring{width:12px;height:12px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 2px #fff,0 0 0 3px var(--ink);margin:0 3px;}
+.dash{width:22px;height:0;border-top:2px dashed var(--equal);}
+.source{padding-top:12px;font-size:14px;line-height:1.45;font-weight:700;color:var(--ink);}
+.method{font-style:italic;font-weight:500;color:var(--muted);}
+.axis-title{font-size:16px;font-weight:700;fill:var(--ink);}
+.tick text{font-size:13px;fill:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;}
+.ptitle{font-family:Montserrat,"Arial Black",Inter,sans-serif;font-weight:900;font-size:17px;text-transform:uppercase;fill:var(--ink);}
+.step{font-size:12.5px;fill:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700;}
+.khead{font-size:11.5px;fill:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700;
+  paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;}
+.kname{font-size:14px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round;}
+.kbig{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round;}
+.kgini{font-size:12.5px;font-weight:600;fill:var(--muted);paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;}
+.curve{transition:opacity .15s;}
+.dim .curve:not(.on), .dim .mark:not(.on), .dim .krow:not(.on){opacity:.25;}
+.krow,.mark{transition:opacity .15s;}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid #e5e7eb;border-radius:8px;
+  box-shadow:0 6px 20px rgba(0,0,0,.10);padding:11px 13px;font-size:13px;min-width:230px;
+  opacity:0;transition:opacity .12s;z-index:5;}
+.tip h4{margin:0 0 6px;font-size:14px;}
+.tip table{width:100%;border-collapse:collapse;}
+.tip td{padding:2px 0;color:var(--muted);}
+.tip td.v{text-align:right;padding-left:14px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="title" id="title"></h1>
+  <div id="chart"><div class="tip" id="tip"></div></div>
+  <div class="footer">
+    <span class="lg"><span class="sq" style="background:var(--eu)"></span>EU-27</span>
+    <span class="lg"><span class="sq" style="background:var(--us)"></span>United States</span>
+    <span class="lg"><span class="ring"></span>Where the 10 largest urban areas start</span>
+    <span class="lg"><span class="dash"></span>Perfectly even spread</span>
+  </div>
+  <div class="source" id="source"></div>
+</div>
+<script>
+/* ---------- data (hardcoded) ----------
+   One entry per panel, in reading order: papers, patents, funding (2025).
+   pts = Lorenz curve: [urban areas ranked from lowest to highest (%), cumulative share of the bloc total (%)].
+   gini = Gini coefficient. n = number of urban areas. top10 = share held by the 10 largest urban areas (%); show = that share as displayed. */
+var data=
+[
+  {"panel": "AI papers", "series": {
+    "eu": {"gini": 0.5601, "n": 134, "top10": 33.2, "show": "33%",
+      "pts": [[0,0],[0.746,0],[1.493,0.002],[2.239,0.005],[2.985,0.009],[3.731,0.014],[4.478,0.021],[5.224,0.029],[5.97,0.039],[6.716,0.051],[7.463,0.065],[8.209,0.08],[8.955,0.107],[9.701,0.156],[10.448,0.218],[11.194,0.281],[11.94,0.346],[12.687,0.419],[13.433,0.494],[14.179,0.576],[14.925,0.657],[15.672,0.742],[16.418,0.827],[17.164,0.914],[17.91,1.002],[18.657,1.091],[19.403,1.2],[20.149,1.313],[20.896,1.43],[21.642,1.566],[22.388,1.718],[23.134,1.876],[23.881,2.04],[24.627,2.207],[25.373,2.38],[26.119,2.563],[26.866,2.761],[27.612,2.962],[28.358,3.171],[29.104,3.386],[29.851,3.609],[30.597,3.834],[31.343,4.063],[32.09,4.292],[32.836,4.525],[33.582,4.784],[34.328,5.047],[35.075,5.334],[35.821,5.621],[36.567,5.91],[37.313,6.2],[38.06,6.496],[38.806,6.792],[39.552,7.09],[40.299,7.388],[41.045,7.699],[41.791,8.015],[42.537,8.37],[43.284,8.745],[44.03,9.124],[44.776,9.514],[45.522,9.907],[46.269,10.34],[47.015,10.784],[47.761,11.228],[48.507,11.677],[49.254,12.129],[50,12.581],[50.746,13.048],[51.493,13.517],[52.239,13.994],[52.985,14.481],[53.731,14.968],[54.478,15.481],[55.224,15.998],[55.97,16.518],[56.716,17.044],[57.463,17.617],[58.209,18.204],[58.955,18.799],[59.701,19.431],[60.448,20.064],[61.194,20.706],[61.94,21.355],[62.687,22.012],[63.433,22.674],[64.179,23.354],[64.925,24.042],[65.672,24.733],[66.418,25.487],[67.164,26.247],[67.91,27.012],[68.657,27.816],[69.403,28.623],[70.149,29.461],[70.896,30.308],[71.642,31.168],[72.388,32.068],[73.134,32.984],[73.881,33.933],[74.627,34.899],[75.373,35.875],[76.119,36.862],[76.866,37.858],[77.612,38.869],[78.358,39.891],[79.104,40.926],[79.851,41.986],[80.597,43.092],[81.343,44.201],[82.09,45.423],[82.836,46.664],[83.582,47.98],[84.328,49.307],[85.075,50.694],[85.821,52.105],[86.567,53.519],[87.313,54.996],[88.06,56.595],[88.806,58.196],[89.552,59.826],[90.299,61.475],[91.045,63.144],[91.791,64.846],[92.537,66.77],[93.284,68.738],[94.03,70.793],[94.776,72.914],[95.522,75.329],[96.269,77.841],[97.015,80.503],[97.761,83.727],[98.507,87.313],[99.254,90.98],[100,100]]},
+    "us": {"gini": 0.6907, "n": 144, "top10": 47.1, "show": "47%",
+      "pts": [[0,0],[0.694,0],[1.389,0],[2.083,0.004],[2.778,0.01],[3.472,0.016],[4.167,0.024],[4.861,0.033],[5.556,0.043],[6.25,0.057],[6.944,0.073],[7.639,0.09],[8.333,0.107],[9.028,0.133],[9.722,0.16],[10.417,0.186],[11.111,0.213],[11.806,0.243],[12.5,0.276],[13.194,0.31],[13.889,0.345],[14.583,0.382],[15.278,0.419],[15.972,0.461],[16.667,0.504],[17.361,0.547],[18.056,0.592],[18.75,0.643],[19.444,0.695],[20.139,0.75],[20.833,0.806],[21.528,0.862],[22.222,0.92],[22.917,0.98],[23.611,1.056],[24.306,1.132],[25,1.211],[25.694,1.292],[26.389,1.378],[27.083,1.465],[27.778,1.559],[28.472,1.669],[29.167,1.781],[29.861,1.896],[30.556,2.011],[31.25,2.129],[31.944,2.251],[32.639,2.376],[33.333,2.506],[34.028,2.643],[34.722,2.782],[35.417,2.922],[36.111,3.066],[36.806,3.218],[37.5,3.371],[38.194,3.528],[38.889,3.685],[39.583,3.847],[40.278,4.011],[40.972,4.183],[41.667,4.362],[42.361,4.544],[43.056,4.742],[43.75,4.941],[44.444,5.142],[45.139,5.346],[45.833,5.552],[46.528,5.769],[47.222,5.986],[47.917,6.212],[48.611,6.438],[49.306,6.667],[50,6.896],[50.694,7.13],[51.389,7.371],[52.083,7.614],[52.778,7.864],[53.472,8.117],[54.167,8.375],[54.861,8.652],[55.556,8.93],[56.25,9.213],[56.944,9.513],[57.639,9.831],[58.333,10.159],[59.028,10.497],[59.722,10.843],[60.417,11.192],[61.111,11.577],[61.806,11.971],[62.5,12.368],[63.194,12.777],[63.889,13.241],[64.583,13.717],[65.278,14.198],[65.972,14.697],[66.667,15.21],[67.361,15.735],[68.056,16.266],[68.75,16.8],[69.444,17.343],[70.139,17.935],[70.833,18.545],[71.528,19.185],[72.222,19.834],[72.917,20.49],[73.611,21.148],[74.306,21.814],[75,22.485],[75.694,23.156],[76.389,23.853],[77.083,24.555],[77.778,25.26],[78.472,25.968],[79.167,26.702],[79.861,27.449],[80.556,28.243],[81.25,29.087],[81.944,29.945],[82.639,30.934],[83.333,31.935],[84.028,32.946],[84.722,34.192],[85.417,35.485],[86.111,36.794],[86.806,38.141],[87.5,39.489],[88.194,40.883],[88.889,42.28],[89.583,43.844],[90.278,45.571],[90.972,47.318],[91.667,49.127],[92.361,50.97],[93.056,52.881],[93.75,55.164],[94.444,57.69],[95.139,60.676],[95.833,63.702],[96.528,67.664],[97.222,72.033],[97.917,77.446],[98.611,84.355],[99.306,92.159],[100,100]]}
+  }},
+  {"panel": "AI patents", "series": {
+    "eu": {"gini": 0.7808, "n": 134, "top10": 58.6, "show": "59%",
+      "pts": [[0,0],[0.746,0],[1.493,0],[2.239,0],[2.985,0],[3.731,0],[4.478,0],[5.224,0],[5.97,0],[6.716,0],[7.463,0],[8.209,0],[8.955,0],[9.701,0],[10.448,0],[11.194,0],[11.94,0],[12.687,0],[13.433,0],[14.179,0],[14.925,0],[15.672,0],[16.418,0],[17.164,0],[17.91,0],[18.657,0],[19.403,0],[20.149,0],[20.896,0],[21.642,0],[22.388,0],[23.134,0],[23.881,0],[24.627,0],[25.373,0],[26.119,0],[26.866,0],[27.612,0],[28.358,0],[29.104,0],[29.851,0.058],[30.597,0.117],[31.343,0.175],[32.09,0.233],[32.836,0.292],[33.582,0.35],[34.328,0.408],[35.075,0.467],[35.821,0.525],[36.567,0.583],[37.313,0.642],[38.06,0.7],[38.806,0.758],[39.552,0.817],[40.299,0.875],[41.045,0.933],[41.791,1.05],[42.537,1.167],[43.284,1.284],[44.03,1.4],[44.776,1.517],[45.522,1.634],[46.269,1.75],[47.015,1.867],[47.761,2.042],[48.507,2.217],[49.254,2.392],[50,2.567],[50.746,2.742],[51.493,2.917],[52.239,3.092],[52.985,3.267],[53.731,3.501],[54.478,3.734],[55.224,3.967],[55.97,4.201],[56.716,4.434],[57.463,4.667],[58.209,4.901],[58.955,5.134],[59.701,5.426],[60.448,5.718],[61.194,6.009],[61.94,6.301],[62.687,6.651],[63.433,7.001],[64.179,7.351],[64.925,7.701],[65.672,8.051],[66.418,8.46],[67.164,8.868],[67.91,9.335],[68.657,9.802],[69.403,10.327],[70.149,10.852],[70.896,11.377],[71.642,11.902],[72.388,12.427],[73.134,12.952],[73.881,13.477],[74.627,14.002],[75.373,14.586],[76.119,15.228],[76.866,15.869],[77.612,16.569],[78.358,17.27],[79.104,17.97],[79.851,18.728],[80.597,19.603],[81.343,20.478],[82.09,21.354],[82.836,22.287],[83.582,23.221],[84.328,24.154],[85.075,25.204],[85.821,26.313],[86.567,27.538],[87.313,28.821],[88.06,30.163],[88.806,31.564],[89.552,33.314],[90.299,35.123],[91.045,37.048],[91.791,39.207],[92.537,41.365],[93.284,43.641],[94.03,46.149],[94.776,48.95],[95.522,52.217],[96.269,57.235],[97.015,63.477],[97.761,70.187],[98.507,77.13],[99.254,87.631],[100,100]]},
+    "us": {"gini": 0.8313, "n": 144, "top10": 67.5, "show": "67%",
+      "pts": [[0,0],[0.694,0],[1.389,0],[2.083,0],[2.778,0],[3.472,0],[4.167,0],[4.861,0],[5.556,0],[6.25,0],[6.944,0],[7.639,0],[8.333,0],[9.028,0],[9.722,0],[10.417,0],[11.111,0],[11.806,0],[12.5,0],[13.194,0],[13.889,0],[14.583,0],[15.278,0],[15.972,0],[16.667,0],[17.361,0],[18.056,0],[18.75,0],[19.444,0],[20.139,0],[20.833,0],[21.528,0],[22.222,0.019],[22.917,0.038],[23.611,0.058],[24.306,0.077],[25,0.096],[25.694,0.115],[26.389,0.154],[27.083,0.192],[27.778,0.23],[28.472,0.269],[29.167,0.307],[29.861,0.346],[30.556,0.384],[31.25,0.423],[31.944,0.461],[32.639,0.499],[33.333,0.538],[34.028,0.576],[34.722,0.634],[35.417,0.691],[36.111,0.749],[36.806,0.807],[37.5,0.864],[38.194,0.922],[38.889,0.979],[39.583,1.037],[40.278,1.095],[40.972,1.152],[41.667,1.21],[42.361,1.268],[43.056,1.325],[43.75,1.383],[44.444,1.44],[45.139,1.498],[45.833,1.556],[46.528,1.632],[47.222,1.709],[47.917,1.786],[48.611,1.863],[49.306,1.94],[50,2.017],[50.694,2.113],[51.389,2.209],[52.083,2.305],[52.778,2.401],[53.472,2.497],[54.167,2.593],[54.861,2.708],[55.556,2.823],[56.25,2.958],[56.944,3.092],[57.639,3.226],[58.333,3.361],[59.028,3.514],[59.722,3.687],[60.417,3.86],[61.111,4.052],[61.806,4.244],[62.5,4.456],[63.194,4.686],[63.889,4.916],[64.583,5.147],[65.278,5.377],[65.972,5.627],[66.667,5.877],[67.361,6.146],[68.056,6.414],[68.75,6.683],[69.444,6.971],[70.139,7.259],[70.833,7.548],[71.528,7.855],[72.222,8.2],[72.917,8.546],[73.611,8.911],[74.306,9.276],[75,9.66],[75.694,10.044],[76.389,10.447],[77.083,10.851],[77.778,11.254],[78.472,11.677],[79.167,12.118],[79.861,12.579],[80.556,13.04],[81.25,13.539],[81.944,14.096],[82.639,14.711],[83.333,15.364],[84.028,16.055],[84.722,16.881],[85.417,17.88],[86.111,18.898],[86.806,19.935],[87.5,20.991],[88.194,22.086],[88.889,23.18],[89.583,24.313],[90.278,25.619],[90.972,27.271],[91.667,28.923],[92.361,30.613],[93.056,32.514],[93.75,34.53],[94.444,36.989],[95.139,39.581],[95.833,44.92],[96.528,50.374],[97.222,56.136],[97.917,62.493],[98.611,69.618],[99.306,79.316],[100,100]]}
+  }},
+  {"panel": "AI funding", "series": {
+    "eu": {"gini": 0.9137, "n": 134, "top10": 82.9, "show": "83%",
+      "pts": [[0,0],[0.746,0],[1.493,0],[2.239,0],[2.985,0],[3.731,0],[4.478,0],[5.224,0],[5.97,0],[6.716,0],[7.463,0],[8.209,0],[8.955,0],[9.701,0],[10.448,0],[11.194,0],[11.94,0],[12.687,0],[13.433,0],[14.179,0],[14.925,0],[15.672,0],[16.418,0],[17.164,0],[17.91,0],[18.657,0],[19.403,0],[20.149,0],[20.896,0],[21.642,0],[22.388,0],[23.134,0],[23.881,0],[24.627,0],[25.373,0],[26.119,0],[26.866,0],[27.612,0],[28.358,0],[29.104,0],[29.851,0],[30.597,0],[31.343,0],[32.09,0],[32.836,0],[33.582,0],[34.328,0],[35.075,0],[35.821,0],[36.567,0],[37.313,0],[38.06,0.001],[38.806,0.003],[39.552,0.006],[40.299,0.009],[41.045,0.012],[41.791,0.016],[42.537,0.019],[43.284,0.026],[44.03,0.033],[44.776,0.04],[45.522,0.048],[46.269,0.057],[47.015,0.066],[47.761,0.074],[48.507,0.084],[49.254,0.094],[50,0.106],[50.746,0.119],[51.493,0.136],[52.239,0.158],[52.985,0.18],[53.731,0.204],[54.478,0.232],[55.224,0.263],[55.97,0.295],[56.716,0.332],[57.463,0.374],[58.209,0.419],[58.955,0.465],[59.701,0.513],[60.448,0.563],[61.194,0.62],[61.94,0.679],[62.687,0.738],[63.433,0.798],[64.179,0.862],[64.925,0.93],[65.672,1.001],[66.418,1.078],[67.164,1.157],[67.91,1.239],[68.657,1.321],[69.403,1.421],[70.149,1.524],[70.896,1.628],[71.642,1.742],[72.388,1.87],[73.134,2.028],[73.881,2.186],[74.627,2.359],[75.373,2.568],[76.119,2.784],[76.866,3.08],[77.612,3.381],[78.358,3.687],[79.104,4.031],[79.851,4.424],[80.597,4.834],[81.343,5.265],[82.09,5.7],[82.836,6.145],[83.582,6.641],[84.328,7.168],[85.075,7.704],[85.821,8.251],[86.567,8.81],[87.313,9.56],[88.06,10.381],[88.806,11.254],[89.552,12.243],[90.299,13.245],[91.045,14.366],[91.791,15.636],[92.537,17.124],[93.284,19.124],[94.03,21.35],[94.776,23.806],[95.522,26.359],[96.269,28.976],[97.015,31.762],[97.761,40.11],[98.507,51.978],[99.254,66.142],[100,100]]},
+    "us": {"gini": 0.964, "n": 144, "top10": 94.5, "show": "95%",
+      "pts": [[0,0],[0.694,0],[1.389,0],[2.083,0],[2.778,0],[3.472,0],[4.167,0],[4.861,0],[5.556,0],[6.25,0],[6.944,0],[7.639,0],[8.333,0],[9.028,0],[9.722,0],[10.417,0],[11.111,0],[11.806,0],[12.5,0],[13.194,0],[13.889,0],[14.583,0],[15.278,0],[15.972,0],[16.667,0],[17.361,0],[18.056,0],[18.75,0],[19.444,0],[20.139,0],[20.833,0],[21.528,0],[22.222,0],[22.917,0],[23.611,0],[24.306,0],[25,0],[25.694,0],[26.389,0],[27.083,0],[27.778,0],[28.472,0],[29.167,0],[29.861,0],[30.556,0],[31.25,0],[31.944,0],[32.639,0],[33.333,0],[34.028,0],[34.722,0.001],[35.417,0.001],[36.111,0.001],[36.806,0.002],[37.5,0.002],[38.194,0.003],[38.889,0.004],[39.583,0.005],[40.278,0.006],[40.972,0.007],[41.667,0.008],[42.361,0.009],[43.056,0.011],[43.75,0.012],[44.444,0.014],[45.139,0.016],[45.833,0.018],[46.528,0.02],[47.222,0.022],[47.917,0.025],[48.611,0.027],[49.306,0.03],[50,0.032],[50.694,0.035],[51.389,0.039],[52.083,0.043],[52.778,0.048],[53.472,0.052],[54.167,0.058],[54.861,0.064],[55.556,0.07],[56.25,0.076],[56.944,0.083],[57.639,0.09],[58.333,0.098],[59.028,0.105],[59.722,0.113],[60.417,0.122],[61.111,0.132],[61.806,0.142],[62.5,0.153],[63.194,0.165],[63.889,0.181],[64.583,0.198],[65.278,0.215],[65.972,0.232],[66.667,0.25],[67.361,0.269],[68.056,0.29],[68.75,0.313],[69.444,0.338],[70.139,0.364],[70.833,0.392],[71.528,0.429],[72.222,0.467],[72.917,0.51],[73.611,0.554],[74.306,0.598],[75,0.643],[75.694,0.692],[76.389,0.744],[77.083,0.8],[77.778,0.861],[78.472,0.925],[79.167,0.989],[79.861,1.055],[80.556,1.121],[81.25,1.192],[81.944,1.267],[82.639,1.351],[83.333,1.442],[84.028,1.535],[84.722,1.641],[85.417,1.77],[86.111,1.91],[86.806,2.075],[87.5,2.26],[88.194,2.45],[88.889,2.684],[89.583,2.987],[90.278,3.325],[90.972,3.788],[91.667,4.267],[92.361,4.834],[93.056,5.487],[93.75,6.299],[94.444,7.593],[95.139,9.083],[95.833,10.866],[96.528,12.713],[97.222,14.563],[97.917,19.309],[98.611,27.717],[99.306,39.437],[100,100]]}
+  }}
+]
+  ;
+
+/* ---------- config ---------- */
+var TITLE="AI research is spread out. AI money is not: ten urban areas take 83% of EU funding";
+var SOURCE="CEPS calculations on OpenAlex, PatentScope and Crunchbase, AI domain, by urban area, 2025.";
+var NOTE="Urban areas are ranked from the least to the most active; each curve shows the share of the bloc total they hold together. Every urban area is counted, including those with none (134 in the EU, 144 in the US). Gini: 0 = spread evenly, 1 = all in one place.";
+var SERIES={eu:{name:"EU-27",color:"var(--eu)"},us:{name:"United States",color:"var(--us)"}};
+var STEPS=["1 · Research","2 · Invention","3 · Money"];   // small caption above each panel title
+var X_TITLE="Urban areas, from least to most active (%)", Y_TITLE="Cumulative share of total (%)";
+var KEY_HEAD="Share held by the top 10";
+var GAP=54;                   // space between panels
+var R=6;                      // radius of the top-10 marker
+
+document.getElementById("title").textContent=TITLE;
+document.getElementById("source").innerHTML='Source: '+SOURCE+' <span class="method">'+NOTE+'</span>';
+
+/* ---------- helpers ---------- */
+function el(tag,attrs,parent){var e=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+
+var host=document.getElementById("chart"), tip=document.getElementById("tip");
+
+function draw(){
+  host.querySelectorAll("svg").forEach(s=>s.remove());
+  var W=host.clientWidth, H=host.clientHeight;
+  var m={top:52,right:16,bottom:62,left:74};
+  var iw=W-m.left-m.right, ih=H-m.top-m.bottom, n=data.length;
+  var side=Math.max(60,Math.min((iw-GAP*(n-1))/n,ih));
+  var x0=m.left+(iw-(side*n+GAP*(n-1)))/2, y0=m.top+(ih-side)/2;
+
+  var svg=el("svg",{viewBox:`0 0 ${W} ${H}`},null); host.appendChild(svg);
+  var all=[];
+
+  data.forEach((P,k)=>{
+    var px=x0+k*(side+GAP);
+    var sx=v=>px+v/100*side, sy=v=>y0+side-v/100*side;
+
+    // panel caption and title
+    var st=el("text",{class:"step",x:px,y:y0-32},svg);st.textContent=STEPS[k]||"";
+    var pt=el("text",{class:"ptitle",x:px,y:y0-11},svg);pt.textContent=P.panel;
+
+    // grid + ticks
+    var g=el("g",{},svg);
+    [0,25,50,75,100].forEach(v=>{
+      el("line",{x1:sx(v),x2:sx(v),y1:y0,y2:y0+side,stroke:"var(--grid)","stroke-dasharray":"3 4"},g);
+      el("line",{x1:px,x2:px+side,y1:sy(v),y2:sy(v),stroke:"var(--grid)","stroke-dasharray":"3 4"},g);
+      var t=el("g",{class:"tick"},g);var tx=el("text",{x:sx(v),y:y0+side+20,"text-anchor":"middle"},t);tx.textContent=v;
+      if(k===0){var t2=el("g",{class:"tick"},g);var ty=el("text",{x:px-10,y:sy(v)+5,"text-anchor":"end"},t2);ty.textContent=v;}
+    });
+    el("line",{x1:px,x2:px+side,y1:y0+side,y2:y0+side,stroke:"var(--axis)"},g);
+    el("line",{x1:px,x2:px,y1:y0,y2:y0+side,stroke:"var(--axis)"},g);
+
+    // line of equality
+    el("line",{x1:sx(0),y1:sy(0),x2:sx(100),y2:sy(100),stroke:"var(--equal)","stroke-width":1.5,"stroke-dasharray":"6 5"},svg);
+
+    // key header, top-left (always empty under a Lorenz curve)
+    var kh=el("text",{class:"khead",x:px+12,y:y0+22},svg);kh.textContent=KEY_HEAD;
+
+    Object.keys(SERIES).forEach((sk,j)=>{
+      var S=P.series[sk]; if(!S)return;
+      var col=SERIES[sk].color;
+      var path=S.pts.map((q,i)=>(i?"L":"M")+sx(q[0]).toFixed(1)+" "+sy(q[1]).toFixed(1)).join(" ");
+      var c=el("path",{class:"curve",d:path,fill:"none",stroke:col,"stroke-width":3.5,"stroke-linecap":"round","stroke-linejoin":"round"},svg);
+      // marker where the 10 largest urban areas start
+      var q=S.pts[S.n-10];
+      var mk=el("circle",{class:"mark",cx:sx(q[0]),cy:sy(q[1]),r:R,fill:col,stroke:"#fff","stroke-width":2.5},svg);
+      // key row: big top-10 share, name, Gini
+      var ky=y0+56+j*56;
+      var kg=el("g",{class:"krow"},svg);
+      var big=el("text",{class:"kbig",x:px+12,y:ky,style:"fill:"+col},kg);big.textContent=S.show;
+      var nm=el("text",{class:"kname",x:px+78,y:ky-12},kg);nm.textContent=SERIES[sk].name;
+      var gi=el("text",{class:"kgini",x:px+78,y:ky+4},kg);gi.textContent="Gini "+S.gini.toFixed(2);
+      var hit=el("path",{d:path,fill:"none",stroke:"transparent","stroke-width":18,style:"cursor:pointer"},svg);
+      all.push({c:c,mk:mk,kg:kg,hit:hit,P:P,S:S,name:SERIES[sk].name,col:col,x:px+side*0.5,y:y0+side*0.5});
+    });
+  });
+
+  // axis titles
+  var xt=el("text",{class:"axis-title",x:x0+(side*n+GAP*(n-1))/2,y:y0+side+50,"text-anchor":"middle"},svg);xt.textContent=X_TITLE;
+  var yt=el("text",{class:"axis-title",transform:`translate(${x0-52},${y0+side/2}) rotate(-90)`,"text-anchor":"middle"},svg);yt.textContent=Y_TITLE;
+
+  // interaction
+  all.forEach(a=>{
+    a.hit.addEventListener("mouseenter",()=>{
+      svg.classList.add("dim");[a.c,a.mk,a.kg].forEach(e=>e.classList.add("on"));a.c.setAttribute("stroke-width",5);
+      tip.innerHTML=`<h4>${a.name} · ${a.P.panel}</h4><table>
+        <tr><td>Urban areas</td><td class="v">${a.S.n}</td></tr>
+        <tr><td>Share held by the top 10</td><td class="v" style="color:${a.col}">${a.S.top10.toFixed(1)}%</td></tr>
+        <tr><td>Share held by the other ${a.S.n-10}</td><td class="v">${(100-a.S.top10).toFixed(1)}%</td></tr>
+        <tr><td>Gini</td><td class="v">${a.S.gini.toFixed(2)}</td></tr>
+      </table>`;
+      tip.style.opacity=1;
+      var tw=tip.offsetWidth, th=tip.offsetHeight;
+      var left=a.x+16+tw>W?a.x-16-tw:a.x+16, top=Math.max(4,Math.min(H-th-4,a.y-th/2));
+      tip.style.left=left+"px";tip.style.top=top+"px";
+    });
+    a.hit.addEventListener("mouseleave",()=>{
+      svg.classList.remove("dim");[a.c,a.mk,a.kg].forEach(e=>e.classList.remove("on"));a.c.setAttribute("stroke-width",3.5);
+      tip.style.opacity=0;
+    });
+  });
+}
+
+draw();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+var rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(draw,120);});
+</script>
+</body>
+</html>

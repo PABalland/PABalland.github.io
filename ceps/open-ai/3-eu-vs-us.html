@@ -1,0 +1,285 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI adoption score, EU Member States vs the US</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Montserrat:wght@900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#111318; --muted:#4b5563; --faint:#9ca3af; --grid:#d9dce5; --axis:#c9ccd6;
+  --pos:#2f4fd0; --neg:#d8392b; --level:#9aa1b2; --bench:#111318; --band:#e6ebf8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;}
+body{font-family:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);overflow:hidden;}
+.wrap{display:flex;flex-direction:column;height:100vh;padding:22px 30px 16px;}
+.title{font-family:Montserrat,"Arial Black",Inter,sans-serif;font-weight:900;font-size:34px;line-height:1.12;
+  letter-spacing:.005em;text-transform:uppercase;text-align:center;text-wrap:balance;margin:0 auto 14px;max-width:1000px;}
+.tabs{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;}
+.tab{font:inherit;font-size:14px;font-weight:700;color:var(--ink);background:#fff;border:1.5px solid var(--axis);
+  border-radius:999px;padding:7px 16px;cursor:pointer;transition:background .12s,border-color .12s,color .12s;}
+.tab:hover{border-color:var(--ink);}
+.tab.on{background:var(--ink);border-color:var(--ink);color:#fff;}
+.note{font-size:12.5px;fill:var(--muted);font-weight:600;}
+#chart{flex:1 1 auto;position:relative;min-height:0;}
+svg{display:block;width:100%;height:100%;overflow:visible;}
+.footer{display:flex;align-items:center;justify-content:center;gap:26px;flex-wrap:wrap;
+  padding-top:8px;font-size:14px;font-weight:600;color:var(--ink);}
+.lg{display:flex;align-items:center;gap:8px;}
+.sq{width:12px;height:12px;border-radius:2px;}
+.sw{width:22px;height:3px;border-radius:2px;}
+.source{padding-top:12px;font-size:14px;line-height:1.45;font-weight:700;color:var(--ink);}
+.method{font-style:italic;font-weight:500;color:var(--muted);}
+.source a{color:var(--pos);text-decoration:underline;text-underline-offset:2px;}
+.axis-title{font-size:16px;font-weight:700;fill:var(--ink);}
+.tick text{font-size:14px;fill:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;}
+.quad{font-size:12.5px;fill:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700;}
+.label{font-size:15px;fill:var(--ink);font-weight:700;pointer-events:none;
+  paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round;transition:opacity .15s;}
+.small{font-size:13px;}
+.cname{font-size:11.5px;font-weight:600;fill:var(--muted);stroke-width:3px;}
+.cname.end{font-size:12.5px;font-weight:800;fill:var(--ink);}
+.cname.on{fill:var(--ink);font-weight:800;}
+.strong{font-weight:800;}
+.pt{cursor:pointer;transition:r .15s, opacity .15s;}
+.dim .pt:not(.on), .dim .label.cname:not(.on), .dim .stem:not(.on){opacity:.25;}
+.label.on{font-weight:800;}
+.stem{transition:opacity .15s;}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid #e5e7eb;border-radius:8px;
+  box-shadow:0 6px 20px rgba(0,0,0,.10);padding:11px 13px;font-size:13px;min-width:200px;
+  opacity:0;transition:opacity .12s;z-index:5;}
+.tip h4{margin:0 0 6px;font-size:14px;}
+.tip table{width:100%;border-collapse:collapse;}
+.tip td{padding:2px 0;color:var(--muted);}
+.tip td.v{text-align:right;padding-left:14px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="title" id="title"></h1>
+  <div class="tabs" id="tabs"></div>
+  <div id="chart"><div class="tip" id="tip"></div></div>
+  <div class="footer">
+    <span class="lg"><span class="sq" style="background:var(--pos)"></span>Above the benchmark</span>
+    <span class="lg"><span class="sq" style="background:var(--neg)"></span>Below the benchmark</span>
+    <span class="lg" id="lg-level" style="display:none"><span class="sq" style="background:var(--level)"></span>Level with the benchmark</span>
+    <span class="lg"><span class="sw" style="background:var(--bench)"></span><span id="lg-bench">Benchmark</span></span>
+  </div>
+  <div class="source" id="source"></div>
+</div>
+<script>
+/* ---------- data (hardcoded): 27 EU Member States + United States ----------
+   aiw = AIW index (overall composite, 0-100). The others are its original inputs.
+   openai is a rank out of 173 (1 = highest). google is a level from 1 (very low) to 5 (very high).
+   null = no value in the source. */
+var data=
+[
+  { "id": "Netherlands",   "label": "NL", "aiw": 94.5, "anthropic": 3.90, "microsoft": 43.5, "openai": 3,  "google": 5, "eurostat": 44.7, "eib": 81 },
+  { "id": "Estonia",       "label": "EE", "aiw": 92.2, "anthropic": 3.21, "microsoft": null, "openai": 4,  "google": 5, "eurostat": 46.6, "eib": 58 },
+  { "id": "Latvia",        "label": "LV", "aiw": 89.6, "anthropic": 2.37, "microsoft": null, "openai": 6,  "google": 5, "eurostat": 33.4, "eib": 69 },
+  { "id": "France",        "label": "FR", "aiw": 89.4, "anthropic": 3.97, "microsoft": 49.6, "openai": 22, "google": 4, "eurostat": 37.5, "eib": 68 },
+  { "id": "Belgium",       "label": "BE", "aiw": 89.0, "anthropic": 3.80, "microsoft": 40.3, "openai": 34, "google": 5, "eurostat": 42.0, "eib": 80 },
+  { "id": "Sweden",        "label": "SE", "aiw": 88.7, "anthropic": 2.98, "microsoft": 37.3, "openai": 18, "google": 5, "eurostat": 42.0, "eib": 83 },
+  { "id": "Spain",         "label": "ES", "aiw": 88.2, "anthropic": 2.69, "microsoft": 45.1, "openai": 32, "google": 5, "eurostat": 37.9, "eib": 67 },
+  { "id": "Ireland",       "label": "IE", "aiw": 86.9, "anthropic": 3.23, "microsoft": 49.9, "openai": 29, "google": 4, "eurostat": 44.9, "eib": 65 },
+  { "id": "Germany",       "label": "DE", "aiw": 86.7, "anthropic": 2.40, "microsoft": 32.3, "openai": 19, "google": 5, "eurostat": 32.3, "eib": 66 },
+  { "id": "Denmark",       "label": "DK", "aiw": 86.6, "anthropic": 3.57, "microsoft": 32.4, "openai": 37, "google": 5, "eurostat": 48.4, "eib": 89 },
+  { "id": "Austria",       "label": "AT", "aiw": 85.0, "anthropic": 2.61, "microsoft": 35.4, "openai": 38, "google": 5, "eurostat": 39.4, "eib": 76 },
+  { "id": "Cyprus",        "label": "CY", "aiw": 85.0, "anthropic": 3.08, "microsoft": null, "openai": 16, "google": 4, "eurostat": 44.2, "eib": 65 },
+  { "id": "Portugal",      "label": "PT", "aiw": 84.6, "anthropic": 3.32, "microsoft": 27.4, "openai": 31, "google": 5, "eurostat": 38.7, "eib": 67 },
+  { "id": "Slovenia",      "label": "SI", "aiw": 84.4, "anthropic": 2.13, "microsoft": 30.1, "openai": 20, "google": 5, "eurostat": 37.6, "eib": 63 },
+  { "id": "Lithuania",     "label": "LT", "aiw": 83.5, "anthropic": 2.28, "microsoft": 25.1, "openai": 15, "google": 5, "eurostat": 36.9, "eib": 73 },
+  { "id": "Finland",       "label": "FI", "aiw": 81.2, "anthropic": 2.19, "microsoft": 30.6, "openai": 21, "google": 4, "eurostat": 46.3, "eib": 83 },
+  { "id": "Croatia",       "label": "HR", "aiw": 81.1, "anthropic": 1.80, "microsoft": 27.2, "openai": 26, "google": 5, "eurostat": 27.5, "eib": 57 },
+  { "id": "Czechia",       "label": "CZ", "aiw": 77.8, "anthropic": 1.84, "microsoft": 31.2, "openai": 39, "google": 4, "eurostat": 35.4, "eib": 78 },
+  { "id": "Poland",        "label": "PL", "aiw": 76.1, "anthropic": 1.33, "microsoft": 32.3, "openai": 54, "google": 5, "eurostat": 22.7, "eib": 63 },
+  { "id": "Slovakia",      "label": "SK", "aiw": 73.8, "anthropic": 1.43, "microsoft": 27.1, "openai": 60, "google": 5, "eurostat": 30.8, "eib": 70 },
+  { "id": "Italy",         "label": "IT", "aiw": 73.6, "anthropic": 1.70, "microsoft": 31.4, "openai": 88, "google": 5, "eurostat": 19.9, "eib": 48 },
+  { "id": "Hungary",       "label": "HU", "aiw": 73.3, "anthropic": 1.07, "microsoft": 33.3, "openai": 48, "google": 4, "eurostat": 29.6, "eib": 52 },
+  { "id": "Luxembourg",    "label": "LU", "aiw": 71.8, "anthropic": 4.85, "microsoft": null, "openai": 9,  "google": 1, "eurostat": 42.5, "eib": 81 },
+  { "id": "Bulgaria",      "label": "BG", "aiw": 71.5, "anthropic": 1.36, "microsoft": 30.7, "openai": 57, "google": 4, "eurostat": 22.5, "eib": 40 },
+  { "id": "Greece",        "label": "EL", "aiw": 71.4, "anthropic": 1.51, "microsoft": 21.5, "openai": 40, "google": 4, "eurostat": 44.1, "eib": 45 },
+  { "id": "Malta",         "label": "MT", "aiw": 70.6, "anthropic": 4.00, "microsoft": null, "openai": 8,  "google": 1, "eurostat": 46.5, "eib": 66 },
+  { "id": "Romania",       "label": "RO", "aiw": 60.4, "anthropic": 1.37, "microsoft": 18.0, "openai": 70, "google": 3, "eurostat": 17.8, "eib": 64 },
+  { "id": "United States", "label": "",   "aiw": 82.2, "anthropic": 3.87, "microsoft": 33.0, "openai": 49, "google": 4, "eurostat": null, "eib": null, "bench": true }
+]
+  ;
+
+/* ---------- config ---------- */
+var LEVELS={1:"Very low",2:"Low",3:"Medium",4:"High",5:"Very high"};
+// one entry per tab. source items are [name, url, date]. title tokens: {a} above the benchmark, {n} countries with data, {top} {topv} {bottom} {bottomv}
+var METRICS=[
+  {key:"aiw",       tab:"AIW index", y:"AI World Adoption Index (0–100)", dec:1, max:100,
+   title:"Europe is not behind on using AI: {a} of {n} EU countries score above the US",
+   lead:"AI World Adoption Index, based on ", source:[["Microsoft AI Diffusion Report","https://www.microsoft.com/en-us/corporate-responsibility/topics/ai-economy-institute/reports/global-ai-diffusion-report/","Q2 2026"],["Anthropic Economic Index","https://www.anthropic.com/economic-index","May 2026"],["OpenAI Signals","https://openai.com/signals/data-download/","Q3 2026"],["Google AI & Economy ATLAS","https://ai.google/economy/atlas/","April 2026"]],
+   note:"Method: each country’s percentile rank among all countries covered by a source, averaged over the four sources. A source with no value for a country is left out; a score needs at least two."},
+  {key:"anthropic", tab:"Anthropic", y:"Anthropic usage index", dec:2,
+   title:"On Anthropic’s index, {a} of {n} EU countries score above the US", source:[["Anthropic Economic Index","https://www.anthropic.com/economic-index","May 2026"]]},
+  {key:"microsoft", tab:"Microsoft", y:"Microsoft: people using AI (%)", dec:1, unit:"%",
+   title:"On Microsoft’s measure, {a} of {n} EU countries score above the US", source:[["Microsoft AI Diffusion Report","https://www.microsoft.com/en-us/corporate-responsibility/topics/ai-economy-institute/reports/global-ai-diffusion-report/","Q2 2026"]]},
+  {key:"openai",    tab:"OpenAI",    y:"OpenAI rank (1 = highest, of 173)", dec:0, invert:true, rank:true,
+   title:"On OpenAI’s ranking, {a} of {n} EU countries rank above the US", source:[["OpenAI Signals","https://openai.com/signals/data-download/","Q3 2026"]]},
+  {key:"google",    tab:"Google",    y:"Google level", dec:0, levels:true,
+   title:"On Google’s scale, {a} of {n} EU countries sit above the US", source:[["Google AI & Economy ATLAS","https://ai.google/economy/atlas/","April 2026"]]},
+  {key:"eurostat",  tab:"Eurostat",  y:"People using generative AI, Eurostat (%)", dec:1, unit:"%",
+   title:"People using generative AI: from {bottomv} in {bottom} to {topv} in {top}", source:[["Eurostat","https://ec.europa.eu/eurostat"]],
+   note:"Not part of the AIW index. No US value in this source, so the benchmark is the EU median."},
+  {key:"eib",       tab:"EIB",       y:"Firms using AI, EIB survey (%)", dec:0, unit:"%",
+   title:"Firms using AI: from {bottomv} in {bottom} to {topv} in {top}", source:[["EIB Investment Survey","https://www.eib.org/eibis"]],
+   note:"Not part of the AIW index. No US value in this source, so the benchmark is the EU median."}
+];
+var DEFAULT_METRIC="aiw";
+var BENCH_SHORT="the US";     // how the benchmark country is named in the caption
+var R=7.5;                    // dot radius
+var NAME_ANGLE=-40;           // slant of the country names next to the dots, in degrees
+
+/* ---------- helpers ---------- */
+function median(v){v=[...v].sort((a,b)=>a-b);var h=Math.floor(v.length/2);return v.length%2?v[h]:(v[h-1]+v[h])/2;}
+function niceStep(span,target){var raw=span/target,p=Math.pow(10,Math.floor(Math.log10(raw))),n=raw/p;
+  return (n<1.5?1:n<3?2:n<7?5:10)*p;}
+function niceDomain(min,max,target){var s=niceStep(max-min,target);return [Math.floor(min/s)*s,Math.ceil(max/s)*s,s];}
+function el(tag,attrs,parent){var e=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function show(M,v){ // a value as text
+  if(v===undefined||v===null)return "–";
+  if(M.levels)return LEVELS[Math.round(v)]||(""+v);
+  if(M.rank)return "rank "+Math.round(v);
+  return v.toFixed(M.dec)+(M.unit||"");
+}
+
+var host=document.getElementById("chart"), tip=document.getElementById("tip");
+var current=METRICS.filter(M=>"#"+M.key===location.hash)[0]||METRICS.filter(M=>M.key===DEFAULT_METRIC)[0];
+
+// tabs
+var tabs=document.getElementById("tabs");
+METRICS.forEach(M=>{
+  var b=document.createElement("button");b.className="tab";b.type="button";b.textContent=M.tab;b.dataset.key=M.key;
+  b.addEventListener("click",()=>{current=M;history.replaceState(null,"","#"+M.key);draw();});
+  tabs.appendChild(b);
+});
+
+function draw(){
+  var M=current, K=M.key;
+  [...tabs.children].forEach(b=>b.classList.toggle("on",b.dataset.key===K));
+  host.querySelectorAll("svg").forEach(s=>s.remove());
+
+  // rows with data, best first
+  var better=(a,b)=>M.invert?a<b:a>b;
+  var all=data.filter(d=>!d.bench), rows=all.filter(d=>d[K]!==null&&d[K]!==undefined);
+  var missing=all.filter(d=>rows.indexOf(d)<0);
+  rows.sort((a,b)=>(M.invert?a[K]-b[K]:b[K]-a[K])||a.id.localeCompare(b.id));
+  var n=rows.length;
+
+  // benchmark: the benchmark country if it has a value, otherwise the EU median
+  var bc=data.filter(d=>d.bench)[0], hasBench=bc&&bc[K]!==null&&bc[K]!==undefined;
+  var bench=hasBench?{id:bc.id,short:BENCH_SHORT,value:bc[K]}:{id:"EU median",short:"the EU median",value:median(rows.map(d=>d[K]))};
+  var above=rows.filter(d=>better(d[K],bench.value)).length;
+  var level=rows.filter(d=>d[K]===bench.value).length;
+
+  // title, legend, source
+  var top=rows[0], bottom=rows[n-1];
+  document.getElementById("title").textContent=M.title.replace("{a}",above).replace("{n}",n)
+    .replace("{top}",top.id).replace("{topv}",show(M,top[K])).replace("{bottom}",bottom.id).replace("{bottomv}",show(M,bottom[K]));
+  document.getElementById("lg-bench").textContent="Benchmark: "+bench.id;
+  document.getElementById("lg-level").style.display=level?"flex":"none";
+  // source: optional lead text, linked names with dates, then an optional method note in italics
+  var esc=t=>t.replace(/&/g,"&amp;");
+  var items=M.source.map(x=>(x[1]?'<a href="'+x[1]+'" target="_blank" rel="noopener">'+esc(x[0])+'</a>':esc(x[0]))+(x[2]?" ("+x[2]+")":""));
+  var list=items.length>1?items.slice(0,-1).join(", ")+" and "+items[items.length-1]:items[0];
+  document.getElementById("source").innerHTML="Source: "+(M.lead||"")+list+"."+(M.note?' <span class="method">'+M.note+'</span>':"");
+
+  var W=host.clientWidth, H=host.clientHeight;
+  var m={top:98,right:40,bottom:M.levels?64:40,left:M.levels?124:84};
+  var iw=W-m.left-m.right, ih=H-m.top-m.bottom;
+
+  var vals=rows.map(d=>d[K]).concat(bench.value), yd;
+  if(M.levels){yd=[0.5,5.5,1];}
+  else{
+    var pad=(Math.max(...vals)-Math.min(...vals))*0.26;
+    var hi=Math.max(...vals)+pad; if(M.max!==undefined)hi=Math.min(M.max,hi);
+    yd=niceDomain(Math.max(0,Math.min(...vals)-pad),hi,7);
+  }
+  var sx=i=>m.left+(i+0.5)*iw/n;
+  var f=v=>(v-yd[0])/(yd[1]-yd[0]);
+  var sy=v=>M.invert?m.top+f(v)*ih:m.top+ih-f(v)*ih;
+  var by=sy(bench.value);
+
+  var svg=el("svg",{viewBox:`0 0 ${W} ${H}`},null); host.appendChild(svg);
+
+  // tint on the better side of the benchmark
+  el("rect",{x:m.left,y:m.top,width:iw,height:Math.max(0,by-m.top),fill:"var(--band)"},svg);
+
+  // grid + ticks
+  var g=el("g",{},svg);
+  for(var v=M.levels?1:yd[0];v<=yd[1]+1e-9;v+=yd[2]){var y=sy(v);
+    if(M.rank&&v<=0)continue;
+    el("line",{x1:m.left,x2:m.left+iw,y1:y,y2:y,stroke:"var(--grid)","stroke-dasharray":"3 4"},g);
+    var t=el("g",{class:"tick"},g);var ty=el("text",{x:m.left-12,y:y+5,"text-anchor":"end"},t);
+    ty.textContent=M.levels?LEVELS[v]:+v.toFixed(2);}
+  el("line",{x1:m.left,x2:m.left,y1:m.top,y2:m.top+ih,stroke:"var(--axis)"},g);
+
+  // axis title
+  var yt=el("text",{class:"axis-title",transform:`translate(20,${m.top+ih/2}) rotate(-90)`,"text-anchor":"middle"},svg);yt.textContent=M.y;
+
+  // benchmark line
+  el("line",{x1:m.left,x2:m.left+iw,y1:by,y2:by,stroke:"var(--bench)","stroke-width":2.5},svg);
+  var nBelow=rows.filter(d=>!better(d[K],bench.value)&&d[K]!==bench.value).length;
+  var bt=nBelow*iw/n>=230
+    ?el("text",{class:"label strong",x:m.left+iw-6,y:by-10,"text-anchor":"end",style:"stroke:var(--band)"},svg)
+    :el("text",{class:"label strong",x:m.left+8,y:by+22,"text-anchor":"start"},svg);
+  bt.textContent=bench.id+" · "+show(M,bench.value);
+
+  // stems, dots, country codes
+  var stems=el("g",{},svg), dots=el("g",{},svg), labs=el("g",{},svg);
+  var pts=rows.map((d,i)=>({d:d,v:d[K],cx:sx(i),cy:sy(d[K]),up:better(d[K],bench.value),eq:d[K]===bench.value}));
+  pts.forEach(p=>{
+    var col=p.eq?"var(--level)":(p.up?"var(--pos)":"var(--neg)");
+    p.col=col;
+    p.s=el("line",{class:"stem",x1:p.cx,x2:p.cx,y1:by,y2:p.cy,stroke:col,"stroke-width":3,"stroke-linecap":"round"},stems);
+    p.c=el("circle",{class:"pt",cx:p.cx,cy:p.cy,r:R,fill:col,stroke:p.up?"var(--band)":"#fff","stroke-width":2},dots);
+    // name next to the dot: up and to the right above the benchmark, down and to the left below it
+    var hiSide=p.up||p.eq, lx=hiSide?p.cx+5:p.cx-5, ly=hiSide?p.cy-R-5:p.cy+R+12;
+    var ends=!M.levels&&(p===pts[0]||p===pts[n-1]);
+    p.t=el("text",{class:"label cname"+(ends?" end":""),x:lx,y:ly,"text-anchor":hiSide?"start":"end",
+      transform:`rotate(${NAME_ANGLE} ${lx} ${ly})`,style:hiSide?"stroke:var(--band)":""},labs);
+    p.t.textContent=ends?p.d.id+" · "+show(M,p.v):p.d.id;
+  });
+
+  // caption, and the countries the source does not cover
+  var cap=el("text",{class:"quad",x:m.left+12,y:m.top+ih-12},svg);cap.textContent=above+" of "+n+" above "+bench.short;
+  if(missing.length){var nt=el("text",{class:"note",x:m.left+12,y:m.top+ih-32},svg);
+    nt.textContent="No data: "+missing.map(d=>d.id).join(", ");}
+
+  // interaction
+  pts.forEach(p=>{
+    p.c.addEventListener("mouseenter",()=>{
+      svg.classList.add("dim");[p.c,p.t,p.s].forEach(e=>e&&e.classList.add("on"));p.c.setAttribute("r",R+3);
+      var d=p.d, gap=p.v-bench.value, gapTxt;
+      if(M.levels)gapTxt=p.eq?"Same level":(Math.abs(gap)+" level"+(Math.abs(gap)>1?"s":"")+(p.up?" above":" below"));
+      else if(M.rank)gapTxt=p.eq?"Same rank":(Math.abs(gap)+" places "+(p.up?"above":"below"));
+      else gapTxt=(gap>=0?"+":"−")+Math.abs(gap).toFixed(M.dec)+(M.unit?" pts":"");
+      tip.innerHTML=`<h4>${d.id}</h4><table>
+        <tr><td>${M.tab}</td><td class="v">${show(M,p.v)}</td></tr>
+        <tr><td>${bench.id}</td><td class="v">${show(M,bench.value)}</td></tr>
+        <tr><td>Gap</td><td class="v" style="color:${p.col}">${gapTxt}</td></tr>
+      </table>`;
+      tip.style.opacity=1;
+      var tw=tip.offsetWidth, th=tip.offsetHeight;
+      var left=p.cx+16+tw>W?p.cx-16-tw:p.cx+16, top=Math.max(4,Math.min(H-th-4,p.cy-th/2));
+      tip.style.left=left+"px";tip.style.top=top+"px";
+    });
+    p.c.addEventListener("mouseleave",()=>{
+      svg.classList.remove("dim");[p.c,p.t,p.s].forEach(e=>e&&e.classList.remove("on"));p.c.setAttribute("r",R);
+      tip.style.opacity=0;
+    });
+  });
+}
+
+draw();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+var rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(draw,120);});
+</script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>People using generative AI in the EU, by age and education (Eurostat 2025)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Montserrat:wght@900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#111318; --muted:#4b5563; --faint:#9ca3af; --grid:#d9dce5; --axis:#c9ccd6;
+  --us:#2f4fd0; --eu:#d8392b; --other:#9aa1b2; --pos:#2f4fd0; --neg:#d8392b; --band:#e6ebf8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;}
+body{font-family:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);overflow:hidden;}
+.wrap{display:flex;flex-direction:column;height:100vh;padding:22px 30px 16px;}
+.title{font-family:Montserrat,"Arial Black",Inter,sans-serif;font-weight:900;font-size:34px;line-height:1.12;
+  letter-spacing:.005em;text-transform:uppercase;text-align:center;text-wrap:balance;margin:0 auto 14px;max-width:1040px;}
+#chart{flex:1 1 auto;position:relative;min-height:0;}
+svg{display:block;width:100%;height:100%;overflow:visible;}
+.footer{display:flex;align-items:center;justify-content:center;gap:26px;flex-wrap:wrap;
+  padding-top:6px;font-size:14px;font-weight:600;color:var(--ink);}
+.lg{display:flex;align-items:center;gap:8px;}
+.sq{width:12px;height:12px;border-radius:2px;}
+.sw{width:3px;height:14px;border-radius:2px;}
+.source{padding-top:12px;font-size:14px;line-height:1.45;font-weight:700;color:var(--ink);}
+.source a{color:var(--us);text-decoration:underline;text-underline-offset:2px;}
+.method{font-style:italic;font-weight:500;color:var(--muted);}
+.axis-title{font-size:16px;font-weight:700;fill:var(--ink);}
+.tick text{font-size:14px;fill:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;}
+.head{font-size:13px;fill:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.07em;}
+.gtitle{font-family:Montserrat,"Arial Black",Inter,sans-serif;font-weight:900;font-size:16px;text-transform:uppercase;fill:var(--ink);}
+.name{font-size:15.5px;fill:var(--ink);font-weight:700;pointer-events:none;}
+.val{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;pointer-events:none;
+  paint-order:stroke;stroke-width:3.5px;stroke-linejoin:round;}
+.blabel{font-size:14.5px;font-weight:800;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round;}
+.hit{fill:transparent;cursor:pointer;}
+.row{transition:opacity .15s;}
+.dim .row:not(.on){opacity:.3;}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid #e5e7eb;border-radius:8px;
+  box-shadow:0 6px 20px rgba(0,0,0,.10);padding:11px 13px;font-size:13px;min-width:220px;
+  opacity:0;transition:opacity .12s;z-index:5;}
+.tip h4{margin:0 0 6px;font-size:14px;}
+.tip table{width:100%;border-collapse:collapse;}
+.tip td{padding:2px 0;color:var(--muted);}
+.tip td.v{text-align:right;padding-left:14px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="title" id="title"></h1>
+  <div id="chart"><div class="tip" id="tip"></div></div>
+  <div class="footer">
+    <span class="lg"><span class="sq" style="background:var(--pos)"></span>Above the EU average</span>
+    <span class="lg"><span class="sq" style="background:var(--neg)"></span>Below the EU average</span>
+    <span class="lg"><span class="sw" style="background:var(--ink)"></span>EU average</span>
+  </div>
+  <div class="source" id="source"></div>
+</div>
+<script>
+/* ---------- data (hardcoded) ----------
+   Eurostat, dataset isoc_ai_iaiu, indicator I_IUAI: individuals who used generative AI tools
+   in the last 3 months, EU-27, 2025, % of individuals. code = Eurostat ind_type code. */
+var EU_AVERAGE=32.66;   // IND_TOTAL, all individuals aged 16 to 74
+var data=
+[
+  { "group": "By age", "rows": [
+    { "id": "16 to 24", "code": "Y16_24", "value": 63.81 },
+    { "id": "25 to 34", "code": "Y25_34", "value": 50.65 },
+    { "id": "35 to 44", "code": "Y35_44", "value": 38.96 },
+    { "id": "45 to 54", "code": "Y45_54", "value": 28.35 },
+    { "id": "55 to 64", "code": "Y55_64", "value": 16.49 },
+    { "id": "65 to 74", "code": "Y65_74", "value": 6.50 } ] },
+  { "group": "By education", "rows": [
+    { "id": "High",   "code": "I5_8", "value": 48.98 },
+    { "id": "Medium", "code": "I3_4", "value": 25.71 },
+    { "id": "Low",    "code": "I0_2", "value": 22.27 } ] },
+  { "group": "Age and education together", "rows": [
+    { "id": "16 to 24, high education", "code": "Y16_24HI", "value": 77.38 },
+    { "id": "25 to 54, high education", "code": "Y25_54HI", "value": 55.63 },
+    { "id": "25 to 54, low education",  "code": "Y25_54LO", "value": 17.03 },
+    { "id": "55 to 74, low education",  "code": "Y55_74LO", "value": 4.46 } ] }
+]
+  ;
+
+/* ---------- config ---------- */
+var TITLE="Young graduates use AI. Older, less educated Europeans do not: 77% against 4%";
+var SOURCES=[["Eurostat, ICT usage in households and by individuals (isoc_ai_iaiu)","https://ec.europa.eu/eurostat/databrowser/view/isoc_ai_iaiu/default/table?lang=en"]];
+var NOTE="People who used generative AI tools in the last three months, EU-27, 2025. Education: low = lower secondary or less, medium = upper secondary, high = tertiary.";
+var X_TITLE="People using generative AI (%)";
+var X_MAX=90, X_STEP=10;
+var R=7.5, HEAD_SLOT=0.85, GAP_SLOT=0.4;
+
+document.getElementById("title").textContent=TITLE;
+document.getElementById("source").innerHTML="Source: "+SOURCES.map(s=>s[1]?'<a href="'+s[1]+'" target="_blank" rel="noopener">'+s[0]+'</a>':s[0]).join(", ")+'. <span class="method">'+NOTE+'</span>';
+
+/* ---------- helpers ---------- */
+function el(tag,attrs,parent){var e=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+var host=document.getElementById("chart"), tip=document.getElementById("tip");
+function showTip(html,x,y,W,H){tip.innerHTML=html;tip.style.opacity=1;
+  var tw=tip.offsetWidth, th=tip.offsetHeight;
+  tip.style.left=(x+18+tw>W?x-18-tw:x+18)+"px";tip.style.top=Math.max(4,Math.min(H-th-4,y-th/2))+"px";}
+
+function draw(){
+  host.querySelectorAll("svg").forEach(s=>s.remove());
+  var W=host.clientWidth, H=host.clientHeight;
+  var m={top:26,right:40,bottom:64,left:258};
+  var iw=W-m.left-m.right, ih=H-m.top-m.bottom;
+
+  var slots=0, plan=[], k=0;
+  data.forEach((g,gi)=>{
+    if(gi>0)slots+=GAP_SLOT;
+    plan.push({type:"head",g:g,at:slots+HEAD_SLOT/2}); slots+=HEAD_SLOT;
+    g.rows.forEach(r=>{plan.push({type:"row",g:g,d:r,at:slots+0.5,band:k%2===1}); slots+=1; k++;});
+  });
+  var unit=ih/slots, sy=a=>m.top+a*unit, sx=v=>m.left+v/X_MAX*iw, bx=sx(EU_AVERAGE);
+
+  var svg=el("svg",{viewBox:`0 0 ${W} ${H}`},null); host.appendChild(svg);
+
+  // bands (behind everything)
+  var bands=el("g",{},svg);
+  plan.forEach(p=>{ if(p.type==="row"&&p.band)
+    el("rect",{x:4,y:sy(p.at)-unit*0.43,width:W-8,height:unit*0.86,rx:4,fill:"var(--band)"},bands); });
+
+  // grid + ticks
+  var g=el("g",{},svg);
+  for(var v=0;v<=X_MAX+1e-9;v+=X_STEP){var x=sx(v);
+    el("line",{x1:x,x2:x,y1:m.top,y2:m.top+ih,stroke:"var(--grid)","stroke-dasharray":"3 4"},g);
+    var t=el("g",{class:"tick"},g);var tx=el("text",{x:x,y:m.top+ih+22,"text-anchor":"middle"},t);tx.textContent=v;}
+  el("line",{x1:m.left,x2:m.left+iw,y1:m.top+ih,y2:m.top+ih,stroke:"var(--axis)"},g);
+  var xt=el("text",{class:"axis-title",x:m.left+iw/2,y:m.top+ih+52,"text-anchor":"middle"},svg);xt.textContent=X_TITLE;
+
+  // EU average line
+  el("line",{x1:bx,x2:bx,y1:m.top-4,y2:m.top+ih,stroke:"var(--ink)","stroke-width":2.5},svg);
+  var bl=el("text",{class:"blabel",x:bx,y:m.top-10,"text-anchor":"middle"},svg);bl.textContent="EU average · "+Math.round(EU_AVERAGE)+"%";
+
+  var rowsG=el("g",{},svg);
+  plan.forEach(p=>{
+    var y=sy(p.at);
+    if(p.type==="head"){var h=el("text",{class:"head",x:10,y:y+5},svg);h.textContent=p.g.group;return;}
+    var d=p.d, x=sx(d.value), up=d.value>=EU_AVERAGE, col=up?"var(--pos)":"var(--neg)", halo=p.band?"var(--band)":"#fff";
+    var rg=el("g",{class:"row"},rowsG);
+    var nm=el("text",{class:"name",x:m.left-18,y:y+5.5,"text-anchor":"end"},rg);nm.textContent=d.id;
+    el("line",{x1:bx,x2:x,y1:y,y2:y,stroke:col,"stroke-width":3.5,"stroke-linecap":"round"},rg);
+    el("circle",{cx:x,cy:y,r:R,fill:col,stroke:halo,"stroke-width":2},rg);
+    var vl=el("text",{class:"val",x:up?x+R+8:x-R-8,y:y+5,"text-anchor":up?"start":"end",fill:col,stroke:halo},rg);vl.textContent=Math.round(d.value)+"%";
+    var hit=el("rect",{class:"hit",x:0,y:y-unit/2,width:W,height:unit},rg);
+    hit.addEventListener("mouseenter",()=>{svg.classList.add("dim");rg.classList.add("on");
+      var gap=d.value-EU_AVERAGE;
+      showTip(`<h4>${p.g.group==="By education"?d.id+" education":d.id}</h4><table>
+        <tr><td>Use generative AI</td><td class="v" style="color:${col}">${d.value.toFixed(1)}%</td></tr>
+        <tr><td>EU average</td><td class="v">${EU_AVERAGE.toFixed(1)}%</td></tr>
+        <tr><td>Gap</td><td class="v">${gap>=0?"+":"−"}${Math.abs(gap).toFixed(1)} pts</td></tr>
+        <tr><td>Eurostat code</td><td class="v">${d.code}</td></tr></table>`,Math.max(x,bx),y,W,H);});
+    hit.addEventListener("mouseleave",()=>{svg.classList.remove("dim");rg.classList.remove("on");tip.style.opacity=0;});
+  });
+}
+
+draw();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+var rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(draw,120);});
+</script>
+</body>
+</html>

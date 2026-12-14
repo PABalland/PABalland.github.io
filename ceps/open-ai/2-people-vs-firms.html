@@ -1,0 +1,238 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>People vs firms using AI, EU Member States</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Montserrat:wght@900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#111318; --muted:#4b5563; --faint:#9ca3af; --grid:#d9dce5; --axis:#c9ccd6;
+  --ahead:#2f4fd0; --behind:#d8392b; --mixed:#9aa1b2; --band:#e6ebf8; --median:#8f95a3;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;}
+body{font-family:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);overflow:hidden;}
+.wrap{display:flex;flex-direction:column;height:100vh;padding:22px 30px 16px;}
+.title{font-family:Montserrat,"Arial Black",Inter,sans-serif;font-weight:900;font-size:34px;line-height:1.12;
+  letter-spacing:.005em;text-transform:uppercase;text-align:center;text-wrap:balance;margin:0 auto 14px;max-width:1000px;}
+#chart{flex:1 1 auto;position:relative;min-height:0;}
+svg{display:block;width:100%;height:100%;}
+.footer{display:flex;align-items:center;justify-content:center;gap:26px;flex-wrap:wrap;
+  padding-top:8px;font-size:14px;font-weight:600;color:var(--ink);}
+.lg{display:flex;align-items:center;gap:8px;}
+.sq{width:12px;height:12px;border-radius:2px;}
+.dash{width:22px;height:0;border-top:2px dashed var(--median);}
+.source{padding-top:12px;font-size:15px;font-weight:700;color:var(--ink);}
+.source a{color:var(--ahead);text-decoration:underline;text-underline-offset:2px;}
+.axis-title{font-size:16px;font-weight:700;fill:var(--ink);}
+.tick text{font-size:14px;fill:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;}
+.quad{font-size:12.5px;fill:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700;}
+.label{font-size:14.5px;fill:var(--ink);font-weight:700;pointer-events:none;
+  paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round;transition:opacity .15s;}
+.pt{cursor:pointer;transition:r .15s, opacity .15s;}
+.dim .pt:not(.on), .dim .label:not(.on), .dim .leader:not(.on){opacity:.25;}
+.label.on{font-weight:800;}
+.leader{stroke:#b9bdc8;stroke-width:1;}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid #e5e7eb;border-radius:8px;
+  box-shadow:0 6px 20px rgba(0,0,0,.10);padding:11px 13px;font-size:13px;min-width:210px;
+  opacity:0;transition:opacity .12s;z-index:5;}
+.tip h4{margin:0 0 6px;font-size:14px;}
+.tip table{width:100%;border-collapse:collapse;}
+.tip td{padding:2px 0;color:var(--muted);}
+.tip td.v{text-align:right;padding-left:14px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="title" id="title"></h1>
+  <div id="chart"><div class="tip" id="tip"></div></div>
+  <div class="footer">
+    <span class="lg"><span class="sq" style="background:var(--ahead)"></span>Ahead on both</span>
+    <span class="lg"><span class="sq" style="background:var(--behind)"></span>Behind on both</span>
+    <span class="lg"><span class="sq" style="background:var(--mixed)"></span>Ahead on one only</span>
+    <span class="lg"><span class="dash"></span>EU medians</span>
+  </div>
+  <div class="source" id="source"></div>
+</div>
+<script>
+var data=
+[
+  { "id": "Netherlands", "label": "NL", "x": 44.7, "y": 81.0 },
+  { "id": "Estonia",     "label": "EE", "x": 46.6, "y": 58.0 },
+  { "id": "Latvia",      "label": "LV", "x": 33.4, "y": 69.0 },
+  { "id": "France",      "label": "FR", "x": 37.5, "y": 68.0 },
+  { "id": "Belgium",     "label": "BE", "x": 42.0, "y": 80.0 },
+  { "id": "Sweden",      "label": "SE", "x": 42.0, "y": 83.0 },
+  { "id": "Spain",       "label": "ES", "x": 37.9, "y": 67.0 },
+  { "id": "Ireland",     "label": "IE", "x": 44.9, "y": 65.0 },
+  { "id": "Germany",     "label": "DE", "x": 32.3, "y": 66.0 },
+  { "id": "Denmark",     "label": "DK", "x": 48.4, "y": 89.0 },
+  { "id": "Austria",     "label": "AT", "x": 39.4, "y": 76.0 },
+  { "id": "Cyprus",      "label": "CY", "x": 44.2, "y": 65.0 },
+  { "id": "Portugal",    "label": "PT", "x": 38.7, "y": 67.0 },
+  { "id": "Slovenia",    "label": "SI", "x": 37.6, "y": 63.0 },
+  { "id": "Lithuania",   "label": "LT", "x": 36.9, "y": 73.0 },
+  { "id": "Finland",     "label": "FI", "x": 46.3, "y": 83.0 },
+  { "id": "Croatia",     "label": "HR", "x": 27.5, "y": 57.0 },
+  { "id": "Czechia",     "label": "CZ", "x": 35.4, "y": 78.0 },
+  { "id": "Poland",      "label": "PL", "x": 22.7, "y": 63.0 },
+  { "id": "Slovakia",    "label": "SK", "x": 30.8, "y": 70.0 },
+  { "id": "Italy",       "label": "IT", "x": 19.9, "y": 48.0 },
+  { "id": "Hungary",     "label": "HU", "x": 29.6, "y": 52.0 },
+  { "id": "Luxembourg",  "label": "LU", "x": 42.5, "y": 81.0 },
+  { "id": "Bulgaria",    "label": "BG", "x": 22.5, "y": 40.0 },
+  { "id": "Greece",      "label": "EL", "x": 44.1, "y": 45.0 },
+  { "id": "Malta",       "label": "MT", "x": 46.5, "y": 66.0 },
+  { "id": "Romania",     "label": "RO", "x": 17.8, "y": 64.0 }
+]
+  ;
+
+/* ---------- config ---------- */
+var TITLE="Where fewer people use AI, fewer firms use it too";
+var SOURCES=[["Eurostat","https://ec.europa.eu/eurostat"],["EIB Investment Survey","https://www.eib.org/eibis"]];
+var X_TITLE="People using generative AI, Eurostat (%)", Y_TITLE="Firms using AI, EIB survey (%)";
+var X_SHORT="People", Y_SHORT="Firms";   // row names in the tooltip
+var QUADS=["Ahead on both","Firms ahead of people","Behind on both","People ahead of firms"]; // top-right, top-left, bottom-left, bottom-right
+var FIXED_X_DOMAIN=null;      // e.g. [0,60] to force a domain; null = fit to data
+var R=8.5;                    // bubble radius
+
+document.getElementById("title").textContent=TITLE;
+document.getElementById("source").innerHTML="Source: "+SOURCES.map(s=>'<a href="'+s[1]+'" target="_blank" rel="noopener">'+s[0]+'</a>').join(", ");
+
+/* ---------- helpers ---------- */
+function median(v){v=[...v].sort((a,b)=>a-b);var h=Math.floor(v.length/2);return v.length%2?v[h]:(v[h-1]+v[h])/2;}
+function niceStep(span,target){var raw=span/target,p=Math.pow(10,Math.floor(Math.log10(raw))),n=raw/p;
+  return (n<1.5?1:n<3?2:n<7?5:10)*p;}
+function niceDomain(min,max,target){var s=niceStep(max-min,target);return [Math.floor(min/s)*s,Math.ceil(max/s)*s,s];}
+function fmt(v,d){return (v===undefined||v===null||v==="")?"–":(typeof v==="number"?v.toFixed(d):v);}
+function el(tag,attrs,parent){var e=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function overlap(a,b,pad){pad=pad||0;return !(a.x+a.w+pad<b.x||b.x+b.w+pad<a.x||a.y+a.h+pad<b.y||b.y+b.h+pad<a.y);}
+
+var mx=median(data.map(d=>d.x)), my=median(data.map(d=>d.y));
+// colour by position against the two EU medians
+function colourOf(d){var ax=d.x>=mx, ay=d.y>=my;return ax&&ay?"var(--ahead)":(!ax&&!ay?"var(--behind)":"var(--mixed)");}
+var host=document.getElementById("chart"), tip=document.getElementById("tip");
+
+function draw(){
+  host.querySelectorAll("svg").forEach(s=>s.remove());
+  var W=host.clientWidth, H=host.clientHeight;
+  var m={top:10,right:28,bottom:66,left:84};
+  var iw=W-m.left-m.right, ih=H-m.top-m.bottom;
+
+  var xs=data.map(d=>d.x), ys=data.map(d=>d.y);
+  var xpad=(Math.max(...xs)-Math.min(...xs))*0.12, ypad=(Math.max(...ys)-Math.min(...ys))*0.08;
+  var xd=FIXED_X_DOMAIN?[...FIXED_X_DOMAIN,niceStep(FIXED_X_DOMAIN[1]-FIXED_X_DOMAIN[0],10)]
+                       :niceDomain(Math.min(...xs)-xpad,Math.max(...xs)+xpad,8);
+  var yd=niceDomain(Math.min(...ys)-ypad,Math.max(...ys)+ypad,7);
+  var sx=v=>m.left+(v-xd[0])/(xd[1]-xd[0])*iw;
+  var sy=v=>m.top+ih-(v-yd[0])/(yd[1]-yd[0])*ih;
+
+  var svg=el("svg",{viewBox:`0 0 ${W} ${H}`},null); host.appendChild(svg);
+
+  // quadrant tint (top-right = ahead on both)
+  var tint={x:sx(mx),y:m.top,w:m.left+iw-sx(mx),h:sy(my)-m.top};
+  el("rect",{x:tint.x,y:tint.y,width:tint.w,height:tint.h,fill:"var(--band)"},svg);
+
+  // grid + ticks
+  var g=el("g",{},svg);
+  for(var v=xd[0];v<=xd[1]+1e-9;v+=xd[2]){var x=sx(v);
+    el("line",{x1:x,x2:x,y1:m.top,y2:m.top+ih,stroke:"var(--grid)","stroke-dasharray":"3 4"},g);
+    var t=el("g",{class:"tick"},g);var tx=el("text",{x:x,y:m.top+ih+22,"text-anchor":"middle"},t);tx.textContent=+v.toFixed(2);}
+  for(var v=yd[0];v<=yd[1]+1e-9;v+=yd[2]){var y=sy(v);
+    el("line",{x1:m.left,x2:m.left+iw,y1:y,y2:y,stroke:"var(--grid)","stroke-dasharray":"3 4"},g);
+    var t=el("g",{class:"tick"},g);var ty=el("text",{x:m.left-12,y:y+5,"text-anchor":"end"},t);ty.textContent=+v.toFixed(2);}
+  el("line",{x1:m.left,x2:m.left+iw,y1:m.top+ih,y2:m.top+ih,stroke:"var(--axis)"},g);
+  el("line",{x1:m.left,x2:m.left,y1:m.top,y2:m.top+ih,stroke:"var(--axis)"},g);
+
+  // medians
+  el("line",{x1:sx(mx),x2:sx(mx),y1:m.top,y2:m.top+ih,stroke:"var(--median)","stroke-width":1.5,"stroke-dasharray":"6 5"},svg);
+  el("line",{x1:m.left,x2:m.left+iw,y1:sy(my),y2:sy(my),stroke:"var(--median)","stroke-width":1.5,"stroke-dasharray":"6 5"},svg);
+
+  // quadrant captions
+  var q=[[QUADS[0],m.left+iw-10,m.top+20,"end"],
+         [QUADS[1],m.left+10,m.top+20,"start"],
+         [QUADS[2],m.left+10,m.top+ih-12,"start"],
+         [QUADS[3],m.left+iw-10,m.top+ih-12,"end"]];
+  var blocked=[];
+  q.forEach(a=>{var t=el("text",{class:"quad",x:a[1],y:a[2],"text-anchor":a[3]},svg);t.textContent=a[0];
+    var b=t.getBBox();blocked.push({x:b.x,y:b.y,w:b.width,h:b.height});});
+
+  // axis titles
+  var xt=el("text",{class:"axis-title",x:m.left+iw/2,y:m.top+ih+54,"text-anchor":"middle"},svg);xt.textContent=X_TITLE+"";
+  var yt=el("text",{class:"axis-title",transform:`translate(20,${m.top+ih/2}) rotate(-90)`,"text-anchor":"middle"},svg);yt.textContent=Y_TITLE+"";
+
+  // points
+  var pts=data.map(d=>({d:d,cx:sx(d.x),cy:sy(d.y)}));
+  var circBoxes=pts.map(p=>({x:p.cx-R,y:p.cy-R,w:2*R,h:2*R}));
+  var leaders=el("g",{},svg), dots=el("g",{},svg), labs=el("g",{},svg);
+  var inTint=(x,y)=>x>=tint.x&&y<=tint.y+tint.h;
+
+  pts.forEach(p=>{
+    p.c=el("circle",{class:"pt",cx:p.cx,cy:p.cy,r:R,fill:colourOf(p.d),stroke:inTint(p.cx,p.cy)?"var(--band)":"#fff","stroke-width":2},dots);
+  });
+
+  // label placement: greedy, try candidate offsets, avoid circles, other labels, captions, bounds
+  var placed=[];
+  var order=[...pts].sort((a,b)=>(b.d.label||b.d.id).length-(a.d.label||a.d.id).length);
+  order.forEach(p=>{
+    var t=el("text",{class:"label"},labs);t.textContent=p.d.label||p.d.id;
+    var bb=t.getBBox(), w=bb.width, h=bb.height, gap=R+5;
+    var cands=[];
+    [[1,0],[-1,0],[0,-1],[0,1],[1,-1],[1,1],[-1,-1],[-1,1]].forEach(([dx,dy])=>{
+      [1,1.9,2.8].forEach(k=>cands.push({dx,dy,k}));});
+    var best=null,bestScore=1e9;
+    cands.forEach(c=>{
+      var ax=p.cx+c.dx*gap*c.k, ay=p.cy+c.dy*gap*c.k;
+      var x= c.dx>0?ax: c.dx<0?ax-w: ax-w/2;
+      var y= c.dy>0?ay: c.dy<0?ay-h: ay-h/2;
+      var box={x:x,y:y,w:w,h:h};
+      var s=(c.k-1)*6+(c.dx===0?2:0)+(c.dy!==0&&c.dx!==0?1.5:0);
+      if(x<m.left+2||x+w>m.left+iw-2||y<m.top||y+h>m.top+ih-2)s+=1000;
+      circBoxes.forEach(cb=>{if(overlap(box,cb,2))s+=200;});
+      placed.forEach(pb=>{if(overlap(box,pb,3))s+=300;});
+      blocked.forEach(qb=>{if(overlap(box,qb,2))s+=60;});
+      if(s<bestScore){bestScore=s;best={box,c};}
+    });
+    var b=best.box;
+    t.setAttribute("x",b.x);t.setAttribute("y",b.y+h*0.78);
+    if(inTint(b.x+b.w/2,b.y+b.h/2))t.style.stroke="var(--band)";
+    placed.push(b);p.t=t;
+    if(best.c.k>1){ // leader line for pushed-out labels
+      var lx=Math.max(b.x,Math.min(p.cx,b.x+b.w)), ly=Math.max(b.y,Math.min(p.cy,b.y+b.h));
+      var dx=lx-p.cx, dy=ly-p.cy, dist=Math.hypot(dx,dy)||1;
+      p.l=el("line",{class:"leader",x1:p.cx+dx/dist*(R+2),y1:p.cy+dy/dist*(R+2),x2:lx,y2:ly},leaders);
+    }
+  });
+
+  // interaction
+  pts.forEach(p=>{
+    p.c.addEventListener("mouseenter",()=>{
+      svg.classList.add("dim");[p.c,p.t,p.l].forEach(e=>e&&e.classList.add("on"));p.c.setAttribute("r",R+3);
+      var d=p.d;
+      tip.innerHTML=`<h4>${d.id}</h4><table>
+        <tr><td>${X_SHORT}</td><td class="v">${fmt(d.x,1)}%</td></tr>
+        <tr><td>${Y_SHORT}</td><td class="v">${fmt(d.y,1)}%</td></tr>
+        <tr><td>EU median, ${X_SHORT.toLowerCase()}</td><td class="v">${fmt(mx,1)}%</td></tr>
+        <tr><td>EU median, ${Y_SHORT.toLowerCase()}</td><td class="v">${fmt(my,1)}%</td></tr>
+      </table>`;
+      tip.style.opacity=1;
+      var tw=tip.offsetWidth, th=tip.offsetHeight;
+      var left=p.cx+16+tw>W?p.cx-16-tw:p.cx+16, top=Math.max(4,Math.min(H-th-4,p.cy-th/2));
+      tip.style.left=left+"px";tip.style.top=top+"px";
+    });
+    p.c.addEventListener("mouseleave",()=>{
+      svg.classList.remove("dim");[p.c,p.t,p.l].forEach(e=>e&&e.classList.remove("on"));p.c.setAttribute("r",R);
+      tip.style.opacity=0;
+    });
+  });
+}
+
+draw();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+var rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(draw,120);});
+</script>
+</body>
+</html>

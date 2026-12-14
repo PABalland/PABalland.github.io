@@ -1,0 +1,151 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EU, US and China shares of AI papers, patents and funding, 2025</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Montserrat:wght@900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#111318; --muted:#4b5563; --faint:#9ca3af; --grid:#d9dce5; --axis:#c9ccd6;
+  --us:#2f4fd0; --eu:#d8392b; --other:#9aa1b2; --pos:#2f4fd0; --neg:#d8392b; --band:#e6ebf8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;}
+body{font-family:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);overflow:hidden;}
+.wrap{display:flex;flex-direction:column;height:100vh;padding:22px 30px 16px;}
+.title{font-family:Montserrat,"Arial Black",Inter,sans-serif;font-weight:900;font-size:34px;line-height:1.12;
+  letter-spacing:.005em;text-transform:uppercase;text-align:center;text-wrap:balance;margin:0 auto 14px;max-width:1040px;}
+#chart{flex:1 1 auto;position:relative;min-height:0;}
+svg{display:block;width:100%;height:100%;overflow:visible;}
+.footer{display:flex;align-items:center;justify-content:center;gap:26px;flex-wrap:wrap;
+  padding-top:6px;font-size:14px;font-weight:600;color:var(--ink);}
+.lg{display:flex;align-items:center;gap:8px;}
+.sq{width:12px;height:12px;border-radius:2px;}
+.sw{width:3px;height:14px;border-radius:2px;}
+.source{padding-top:12px;font-size:14px;line-height:1.45;font-weight:700;color:var(--ink);}
+.source a{color:var(--us);text-decoration:underline;text-underline-offset:2px;}
+.method{font-style:italic;font-weight:500;color:var(--muted);}
+.axis-title{font-size:16px;font-weight:700;fill:var(--ink);}
+.tick text{font-size:14px;fill:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;}
+.head{font-size:13px;fill:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.07em;}
+.gtitle{font-family:Montserrat,"Arial Black",Inter,sans-serif;font-weight:900;font-size:16px;text-transform:uppercase;fill:var(--ink);}
+.name{font-size:15.5px;fill:var(--ink);font-weight:700;pointer-events:none;}
+.val{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;pointer-events:none;
+  paint-order:stroke;stroke-width:3.5px;stroke-linejoin:round;}
+.blabel{font-size:14.5px;font-weight:800;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round;}
+.hit{fill:transparent;cursor:pointer;}
+.row{transition:opacity .15s;}
+.dim .row:not(.on){opacity:.3;}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid #e5e7eb;border-radius:8px;
+  box-shadow:0 6px 20px rgba(0,0,0,.10);padding:11px 13px;font-size:13px;min-width:220px;
+  opacity:0;transition:opacity .12s;z-index:5;}
+.tip h4{margin:0 0 6px;font-size:14px;}
+.tip table{width:100%;border-collapse:collapse;}
+.tip td{padding:2px 0;color:var(--muted);}
+.tip td.v{text-align:right;padding-left:14px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="title" id="title"></h1>
+  <div id="chart"><div class="tip" id="tip"></div></div>
+  <div class="footer">
+    <span class="lg"><span class="sq" style="background:var(--us)"></span>United States</span>
+    <span class="lg"><span class="sq" style="background:var(--eu)"></span>EU-27</span>
+    <span class="lg"><span class="sq" style="background:var(--other)"></span>China</span>
+  </div>
+  <div class="source" id="source"></div>
+</div>
+<script>
+/* ---------- data (hardcoded) ----------
+   Share of the world total, 2025 (%). value = exact share; display = as shown. */
+var data=
+[
+  { "group": "AI papers",  "step": "1 · Research",  "source": "OpenAlex",    "rows": [
+    { "id": "United States", "value": 12.5, "display": "13%", "color": "us" },
+    { "id": "EU-27",         "value": 12.3, "display": "12%", "color": "eu" },
+    { "id": "China",         "value": 29.8, "display": "30%", "color": "other" } ] },
+  { "group": "AI patents", "step": "2 · Invention", "source": "PatentScope", "rows": [
+    { "id": "United States", "value": 32.2, "display": "32%", "color": "us" },
+    { "id": "EU-27",         "value": 10.6, "display": "11%", "color": "eu" },
+    { "id": "China",         "value": 17.5, "display": "17%", "color": "other" } ] },
+  { "group": "AI equity funding", "step": "3 · Money", "source": "Crunchbase", "rows": [
+    { "id": "United States", "value": 81.8, "display": "82%", "color": "us" },
+    { "id": "EU-27",         "value": 5.2,  "display": "5%",  "color": "eu" },
+    { "id": "China",         "value": 4.1,  "display": "4%",  "color": "other" } ] }
+]
+  ;
+
+/* ---------- config ---------- */
+var TITLE="Europe matches the US on AI research, then falls away: 12% of papers, 5% of funding";
+var SOURCES=[["CEPS calculations on OpenAlex, PatentScope and Crunchbase, AI domain, 2025",""]];
+var NOTE="Shares of the world total across the urban areas covered. Crunchbase understates China, where state funding is large.";
+var X_TITLE="Share of the world total, 2025 (%)";
+var X_MAX=90, X_STEP=10;
+var COLORS={us:"var(--us)",eu:"var(--eu)",other:"var(--other)"};
+var HEAD_SLOT=1.25, GAP_SLOT=0.55, BAR_SHARE=0.62;
+
+document.getElementById("title").textContent=TITLE;
+document.getElementById("source").innerHTML="Source: "+SOURCES.map(s=>s[1]?'<a href="'+s[1]+'" target="_blank" rel="noopener">'+s[0]+'</a>':s[0]).join(", ")+'. <span class="method">'+NOTE+'</span>';
+
+/* ---------- helpers ---------- */
+function el(tag,attrs,parent){var e=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+var host=document.getElementById("chart"), tip=document.getElementById("tip");
+function showTip(html,x,y,W,H){tip.innerHTML=html;tip.style.opacity=1;
+  var tw=tip.offsetWidth, th=tip.offsetHeight;
+  tip.style.left=(x+18+tw>W?x-18-tw:x+18)+"px";tip.style.top=Math.max(4,Math.min(H-th-4,y-th/2))+"px";}
+
+function draw(){
+  host.querySelectorAll("svg").forEach(s=>s.remove());
+  var W=host.clientWidth, H=host.clientHeight;
+  var m={top:4,right:64,bottom:64,left:176};
+  var iw=W-m.left-m.right, ih=H-m.top-m.bottom;
+
+  var slots=0, plan=[];
+  data.forEach((g,gi)=>{
+    if(gi>0)slots+=GAP_SLOT;
+    plan.push({type:"head",g:g,at:slots,h:HEAD_SLOT,first:gi===0}); slots+=HEAD_SLOT;
+    g.rows.forEach(r=>{plan.push({type:"row",g:g,d:r,at:slots+0.5}); slots+=1;});
+  });
+  var unit=ih/slots, sy=a=>m.top+a*unit, sx=v=>m.left+v/X_MAX*iw, bh=unit*BAR_SHARE;
+
+  var svg=el("svg",{viewBox:`0 0 ${W} ${H}`},null); host.appendChild(svg);
+
+  // grid + ticks
+  var g=el("g",{},svg);
+  for(var v=0;v<=X_MAX+1e-9;v+=X_STEP){var x=sx(v);
+    el("line",{x1:x,x2:x,y1:m.top,y2:m.top+ih,stroke:"var(--grid)","stroke-dasharray":"3 4"},g);
+    var t=el("g",{class:"tick"},g);var tx=el("text",{x:x,y:m.top+ih+22,"text-anchor":"middle"},t);tx.textContent=v;}
+  el("line",{x1:m.left,x2:m.left,y1:m.top,y2:m.top+ih,stroke:"var(--axis)"},g);
+  var xt=el("text",{class:"axis-title",x:m.left+iw/2,y:m.top+ih+52,"text-anchor":"middle"},svg);xt.textContent=X_TITLE;
+
+  var rowsG=el("g",{},svg);
+  plan.forEach(p=>{
+    if(p.type==="head"){
+      var y=sy(p.at)+p.h*unit;
+      var st=el("text",{class:"head",x:10,y:y-unit*0.62,style:"paint-order:stroke;stroke:#fff;stroke-width:4px"},svg);st.textContent=p.g.step;
+      var gt=el("text",{class:"gtitle",x:10,y:y-unit*0.16,style:"paint-order:stroke;stroke:#fff;stroke-width:4px"},svg);gt.textContent=p.g.group;
+      return;
+    }
+    var d=p.d, y=sy(p.at), w=sx(d.value)-m.left, col=COLORS[d.color];
+    var rg=el("g",{class:"row"},rowsG);
+    var nm=el("text",{class:"name",x:m.left-14,y:y+5.5,"text-anchor":"end"},rg);nm.textContent=d.id;
+    el("path",{d:`M${m.left} ${y-bh/2} h${Math.max(0,w-5)} a5 5 0 0 1 5 5 v${bh-10} a5 5 0 0 1 -5 5 h${-Math.max(0,w-5)} z`,fill:col},rg);
+    var vl=el("text",{class:"val",x:m.left+w+9,y:y+5.5,fill:d.color==="other"?"var(--muted)":col,stroke:"#fff"},rg);vl.textContent=d.display;
+    var hit=el("rect",{class:"hit",x:0,y:y-unit/2,width:W,height:unit},rg);
+    hit.addEventListener("mouseenter",()=>{svg.classList.add("dim");rg.classList.add("on");
+      showTip(`<h4>${d.id}</h4><table><tr><td>${p.g.group}</td><td class="v">${d.value.toFixed(1)}%</td></tr>
+        <tr><td>Data</td><td class="v">${p.g.source}</td></tr></table>`,m.left+w,y,W,H);});
+    hit.addEventListener("mouseleave",()=>{svg.classList.remove("dim");rg.classList.remove("on");tip.style.opacity=0;});
+  });
+}
+
+draw();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+var rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(draw,120);});
+</script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI intensity by sector: investment, patents and publications (Nurski and Balland)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Montserrat:wght@900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#111318; --muted:#4b5563; --faint:#9ca3af; --grid:#d9dce5; --axis:#c9ccd6;
+  --us:#2f4fd0; --eu:#d8392b; --other:#9aa1b2; --pos:#2f4fd0; --neg:#d8392b; --band:#e6ebf8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;}
+body{font-family:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);overflow:hidden;}
+.wrap{display:flex;flex-direction:column;height:100vh;padding:22px 30px 16px;}
+.title{font-family:Montserrat,"Arial Black",Inter,sans-serif;font-weight:900;font-size:34px;line-height:1.12;
+  letter-spacing:.005em;text-transform:uppercase;text-align:center;text-wrap:balance;margin:0 auto 14px;max-width:1040px;}
+#chart{flex:1 1 auto;position:relative;min-height:0;}
+svg{display:block;width:100%;height:100%;overflow:visible;}
+.footer{display:flex;align-items:center;justify-content:center;gap:26px;flex-wrap:wrap;
+  padding-top:6px;font-size:14px;font-weight:600;color:var(--ink);}
+.lg{display:flex;align-items:center;gap:8px;}
+.sq{width:12px;height:12px;border-radius:2px;}
+.sw{width:3px;height:14px;border-radius:2px;}
+.source{padding-top:12px;font-size:14px;line-height:1.45;font-weight:700;color:var(--ink);}
+.source a{color:var(--us);text-decoration:underline;text-underline-offset:2px;}
+.method{font-style:italic;font-weight:500;color:var(--muted);}
+.axis-title{font-size:16px;font-weight:700;fill:var(--ink);}
+.tick text{font-size:14px;fill:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;}
+.head{font-size:13px;fill:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.07em;}
+.gtitle{font-family:Montserrat,"Arial Black",Inter,sans-serif;font-weight:900;font-size:16px;text-transform:uppercase;fill:var(--ink);}
+.name{font-size:15.5px;fill:var(--ink);font-weight:700;pointer-events:none;}
+.val{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;pointer-events:none;
+  paint-order:stroke;stroke-width:3.5px;stroke-linejoin:round;}
+.blabel{font-size:14.5px;font-weight:800;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round;}
+.pill{font-size:12.5px;font-weight:800;fill:#fff;font-variant-numeric:tabular-nums;pointer-events:none;}
+.colhead{font-family:Montserrat,"Arial Black",Inter,sans-serif;font-weight:900;font-size:15px;text-transform:uppercase;fill:var(--ink);}
+.colsub{font-size:12.5px;font-weight:600;fill:var(--muted);}
+.sname{font-size:14px;font-weight:700;pointer-events:none;}
+.hit{fill:transparent;cursor:pointer;}
+.row{transition:opacity .15s;}
+.dim .row:not(.on){opacity:.3;}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid #e5e7eb;border-radius:8px;
+  box-shadow:0 6px 20px rgba(0,0,0,.10);padding:11px 13px;font-size:13px;min-width:220px;
+  opacity:0;transition:opacity .12s;z-index:5;}
+.tip h4{margin:0 0 6px;font-size:14px;}
+.tip table{width:100%;border-collapse:collapse;}
+.tip td{padding:2px 0;color:var(--muted);}
+.tip td.v{text-align:right;padding-left:14px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="title" id="title"></h1>
+  <div id="chart"><div class="tip" id="tip"></div></div>
+  <div class="footer">
+    <span class="lg"><span class="sq" style="background:var(--pos)"></span>Five most AI-intensive sectors</span>
+    <span class="lg"><span class="sq" style="background:var(--other)"></span>Middle</span>
+    <span class="lg"><span class="sq" style="background:var(--neg)"></span>Five least AI-intensive sectors</span>
+  </div>
+  <div class="source" id="source"></div>
+</div>
+<script>
+/* ---------- data (hardcoded) ----------
+   Share of each sector's own equity deals, patents and publications that are AI-related (%),
+   and the overall rank (1 = most AI-intensive). Values exactly as in the original bump chart. */
+var data=
+[
+  {"id": "Telecom & IT", "investment": 27.73, "patents": 35.96, "publications": 36.44, "rank": 1},
+  {"id": "Education", "investment": 16.18, "patents": 21.19, "publications": 25.2, "rank": 2},
+  {"id": "Admin & Support Services", "investment": 20.97, "patents": 28.03, "publications": 4.57, "rank": 3},
+  {"id": "Publishing & Broadcasting", "investment": 16.55, "patents": 16.82, "publications": 5.96, "rank": 4},
+  {"id": "Financial & Insurance", "investment": 11.63, "patents": 31.6, "publications": 4.1, "rank": 5},
+  {"id": "Public Admin & Defence", "investment": 25.19, "patents": 28.97, "publications": 1.72, "rank": 6},
+  {"id": "Professional & Scientific", "investment": 13.74, "patents": 19.78, "publications": 2.88, "rank": 7},
+  {"id": "Health & Social Work", "investment": 13.71, "patents": 19.03, "publications": 1.27, "rank": 8},
+  {"id": "Mining & Quarrying", "investment": 8.91, "patents": 7.86, "publications": 9.12, "rank": 9},
+  {"id": "Real Estate", "investment": 9.48, "patents": 15.51, "publications": 1.37, "rank": 10},
+  {"id": "Transportation & Storage", "investment": 11.1, "patents": 7.21, "publications": 1.93, "rank": 11},
+  {"id": "Manufacturing", "investment": 8.41, "patents": 6.97, "publications": 3.89, "rank": 12},
+  {"id": "Construction", "investment": 14.73, "patents": 1.14, "publications": 1.79, "rank": 13},
+  {"id": "Electricity & Gas Supply", "investment": 9.29, "patents": 3.52, "publications": 3.26, "rank": 14},
+  {"id": "Wholesale & Retail Trade", "investment": 8.93, "patents": 11.9, "publications": 0.38, "rank": 15},
+  {"id": "Arts, Sports & Recreation", "investment": 7.78, "patents": 9, "publications": 0.94, "rank": 16},
+  {"id": "Water & Waste", "investment": 7.07, "patents": 3.76, "publications": 2.12, "rank": 17},
+  {"id": "Accommodation & Food", "investment": 4.22, "patents": 8.42, "publications": 0.29, "rank": 18},
+  {"id": "Agriculture & Fishing", "investment": 7.09, "patents": 3.3, "publications": 0.3, "rank": 19}
+]
+  ;
+
+/* ---------- config ---------- */
+var TITLE="AI activity sits in a few sectors: telecom and IT leads on money, patents and research";
+var SOURCES=[["Nurski and Balland (2026), Rethinking AI Exposure: From Occupations to Sectors, based on Crunchbase, REGPAT and OpenAlex",""]];
+var NOTE="Share of each sector's own equity deals (2020 to 2025), patents (2020 to 2024) and publications (2020 to 2025) that are AI-related. Each column is ordered from highest to lowest; the overall rank averages the three ranks.";
+var COLS=[
+  {key:"investment",  label:"AI investment",   sub:"% of deals"},
+  {key:"patents",     label:"AI patents",      sub:"% of patents"},
+  {key:"publications",label:"AI publications", sub:"% of publications"},
+  {key:"rank",        label:"Overall rank",    sub:"average of the three"}
+];
+var TOP_N=5, BOTTOM_N=5;
+
+document.getElementById("title").textContent=TITLE;
+document.getElementById("source").innerHTML="Source: "+SOURCES.map(s=>s[1]?'<a href="'+s[1]+'" target="_blank" rel="noopener">'+s[0]+'</a>':s[0]).join(", ")+'. <span class="method">'+NOTE+'</span>';
+
+/* ---------- helpers ---------- */
+function el(tag,attrs,parent){var e=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+var host=document.getElementById("chart"), tip=document.getElementById("tip");
+function showTip(html,x,y,W,H){tip.innerHTML=html;tip.style.opacity=1;
+  var tw=tip.offsetWidth, th=tip.offsetHeight;
+  tip.style.left=(x+18+tw>W?x-18-tw:x+18)+"px";tip.style.top=Math.max(4,Math.min(H-th-4,y-th/2))+"px";}
+
+// rank of every sector within each column
+var N=data.length;
+COLS.forEach(c=>{
+  if(c.key==="rank"){data.forEach(d=>d["r_"+c.key]=d.rank);return;}
+  data.slice().sort((a,b)=>b[c.key]-a[c.key]).forEach((d,i)=>d["r_"+c.key]=i+1);
+});
+function grp(d){return d.rank<=TOP_N?"pos":d.rank>N-BOTTOM_N?"neg":"other";}
+function fmt(v){return (v<10?v.toFixed(1):Math.round(v))+"%";}
+
+function draw(){
+  host.querySelectorAll("svg").forEach(s=>s.remove());
+  var W=host.clientWidth, H=host.clientHeight;
+  var m={top:48,right:232,bottom:6,left:232};
+  var iw=W-m.left-m.right, ih=H-m.top-m.bottom;
+  var unit=ih/N, pw=54, ph=Math.min(22,unit*0.74);
+  var cx=i=>m.left+pw/2+i*(iw-pw)/(COLS.length-1), ry=r=>m.top+(r-0.5)*unit;
+
+  var svg=el("svg",{viewBox:`0 0 ${W} ${H}`},null); host.appendChild(svg);
+
+  // zebra bands
+  for(var r=2;r<=N;r+=2)el("rect",{x:4,y:ry(r)-unit/2,width:W-8,height:unit,rx:4,fill:"var(--band)",opacity:.6},svg);
+
+  // column heads
+  COLS.forEach((c,i)=>{
+    var t=el("text",{class:"colhead",x:cx(i),y:16,"text-anchor":"middle"},svg);t.textContent=c.label;
+    var s=el("text",{class:"colsub",x:cx(i),y:34,"text-anchor":"middle"},svg);s.textContent=c.sub;
+  });
+
+  var rowsG=el("g",{},svg);
+  // draw grey first, then red, then blue, so highlighted lines sit on top
+  var order={other:0,neg:1,pos:2};
+  data.slice().sort((a,b)=>order[grp(a)]-order[grp(b)]).forEach(d=>{
+    var g=grp(d), col="var(--"+g+")", rg=el("g",{class:"row"},rowsG);
+    var pts=COLS.map((c,i)=>[cx(i),ry(d["r_"+c.key])]), p="";
+    for(var i=0;i<pts.length-1;i++){
+      var a=pts[i], b=pts[i+1], x0=a[0]+pw/2, x1=b[0]-pw/2, mx=(x0+x1)/2;
+      p+=`M${x0} ${a[1]} C${mx} ${a[1]} ${mx} ${b[1]} ${x1} ${b[1]}`;
+    }
+    el("path",{d:p,fill:"none",stroke:"#fff","stroke-width":g==="other"?4:6,"stroke-linecap":"round"},rg);
+    el("path",{d:p,fill:"none",stroke:col,"stroke-width":g==="other"?2:3.2,"stroke-linecap":"round",opacity:g==="other"?.75:1},rg);
+    COLS.forEach((c,i)=>{
+      el("rect",{x:pts[i][0]-pw/2,y:pts[i][1]-ph/2,width:pw,height:ph,rx:ph/2,fill:col,stroke:"#fff","stroke-width":1.5},rg);
+      var t=el("text",{class:"pill",x:pts[i][0],y:pts[i][1]+4.5,"text-anchor":"middle"},rg);
+      t.textContent=c.key==="rank"?d.rank:fmt(d[c.key]);
+    });
+    var tc=g==="other"?"var(--ink)":col;
+    var ln=el("text",{class:"sname",x:pts[0][0]-pw/2-10,y:pts[0][1]+5,"text-anchor":"end",fill:tc},rg);ln.textContent=d.id;
+    var rn=el("text",{class:"sname",x:pts[3][0]+pw/2+10,y:pts[3][1]+5,fill:tc},rg);rn.textContent=d.id;
+    var enter=e=>{svg.classList.add("dim");rg.classList.add("on");rowsG.appendChild(rg);
+      var b=host.getBoundingClientRect();
+      showTip(`<h4>${d.id}</h4><table>
+        <tr><td>Overall rank</td><td class="v" style="color:${tc}">${d.rank} of ${N}</td></tr>
+        <tr><td>AI investment</td><td class="v">${d.investment.toFixed(2)}% · #${d.r_investment}</td></tr>
+        <tr><td>AI patents</td><td class="v">${d.patents.toFixed(2)}% · #${d.r_patents}</td></tr>
+        <tr><td>AI publications</td><td class="v">${d.publications.toFixed(2)}% · #${d.r_publications}</td></tr></table>`,e.clientX-b.left,e.clientY-b.top,W,H);};
+    var leave=()=>{svg.classList.remove("dim");rg.classList.remove("on");tip.style.opacity=0;};
+    var hit=el("path",{d:p,fill:"none",stroke:"transparent","stroke-width":14,style:"cursor:pointer"},rg);
+    [hit].concat(Array.from(rg.querySelectorAll("rect"))).forEach(n=>{n.style.cursor="pointer";n.addEventListener("mousemove",enter);n.addEventListener("mouseleave",leave);});
+  });
+}
+
+draw();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+var rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(draw,120);});
+</script>
+</body>
+</html>

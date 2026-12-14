@@ -1,0 +1,196 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Depth of AI use, EU vs US (EIBIS 2025)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Montserrat:wght@900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#111318; --muted:#4b5563; --faint:#9ca3af; --grid:#d9dce5; --axis:#c9ccd6;
+  --us:#2f4fd0; --eu:#d8392b; --link:#c9cad1; --band:#dfe5f6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;}
+body{font-family:Inter,"Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);overflow:hidden;}
+.wrap{display:flex;flex-direction:column;height:100vh;padding:22px 30px 16px;}
+.title{font-family:Montserrat,"Arial Black",Inter,sans-serif;font-weight:900;font-size:34px;line-height:1.12;
+  letter-spacing:.005em;text-transform:uppercase;text-align:center;margin:0 auto 14px;max-width:1000px;}
+#chart{flex:1 1 auto;position:relative;min-height:0;}
+svg{display:block;width:100%;height:100%;}
+.footer{display:flex;align-items:center;justify-content:center;gap:26px;flex-wrap:wrap;
+  padding-top:6px;font-size:14px;font-weight:600;color:var(--ink);}
+.lg{display:flex;align-items:center;gap:8px;}
+.sq{width:12px;height:12px;border-radius:2px;}
+.source{padding-top:12px;font-size:15px;font-weight:700;color:var(--ink);}
+.source a{color:var(--us);text-decoration:underline;text-underline-offset:2px;}
+.axis-title{font-size:16px;font-weight:700;fill:var(--ink);}
+.tick text{font-size:14px;fill:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;}
+.head{font-size:13px;fill:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.07em;}
+.name{font-size:16px;fill:var(--ink);font-weight:700;pointer-events:none;}
+.val{font-size:14.5px;font-weight:800;font-variant-numeric:tabular-nums;pointer-events:none;
+  paint-order:stroke;stroke-width:3.5px;stroke-linejoin:round;}
+.pt{cursor:pointer;}
+.hit{fill:transparent;cursor:pointer;}
+.row{transition:opacity .15s;}
+.dim .row:not(.on){opacity:.3;}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid #e5e7eb;border-radius:8px;
+  box-shadow:0 6px 20px rgba(0,0,0,.10);padding:11px 13px;font-size:13px;min-width:220px;
+  opacity:0;transition:opacity .12s;z-index:5;}
+.tip h4{margin:0 0 6px;font-size:14px;}
+.tip table{width:100%;border-collapse:collapse;}
+.tip td{padding:2px 0;color:var(--muted);}
+.tip td.v{text-align:right;padding-left:14px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700;}
+.tip .base{margin-top:6px;color:var(--faint);font-size:11.5px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="title" id="title"></h1>
+  <div id="chart"><div class="tip" id="tip"></div></div>
+  <div class="footer">
+    <span class="lg"><span class="sq" style="background:var(--us)"></span>US</span>
+    <span class="lg"><span class="sq" style="background:var(--eu)"></span>EU</span>
+  </div>
+  <div class="source" id="source"></div>
+</div>
+<script>
+/* ---------- data (hardcoded) ----------
+   EIB Investment Survey 2025, EU overview (p. 27-28) and USA overview (p. 17-18).
+   Values are % of firms, exactly as published. */
+var data=
+[
+  {
+    "group": "All firms",
+    "base": "All firms (EU n = 11 990; US n = 801)",
+    "rows": [
+      { "id": "Use generative AI", "eu": 37, "us": 36 }
+    ]
+  },
+  {
+    "group": "Firms that use AI: where they use it",
+    "base": "All firms using AI (EU n = 3 984; US n = 213)",
+    "rows": [
+      { "id": "At least two processes", "eu": 55, "us": 81 },
+      { "id": "Human resources",        "eu": 19, "us": 48 },
+      { "id": "Internal processes",     "eu": 60, "us": 84 },
+      { "id": "Marketing and sales",    "eu": 44, "us": 67 },
+      { "id": "Customer service",       "eu": 31, "us": 47 },
+      { "id": "Product development",    "eu": 25, "us": 21 }
+    ]
+  }
+]
+  ;
+
+/* ---------- config ---------- */
+var TITLE="European firms use AI as often as US firms, but in fewer parts of the business";
+var SOURCE_TEXT="EIB Investment Survey 2025";
+var SOURCE_URL="https://www.eib.org/eibis";
+var X_TITLE="Share of firms (%)";
+var X_MIN=0, X_MAX=100, X_STEP=25;
+var R=7.5;                    // dot radius
+var HEAD_SLOT=0.8;            // height of a group heading, in row units
+var GAP_SLOT=0.35;            // space between groups, in row units
+var MIN_ARROW=6;             // no arrow when the two dots are closer than this (in points)
+
+document.getElementById("title").textContent=TITLE;
+document.getElementById("source").innerHTML='Source: <a href="'+SOURCE_URL+'" target="_blank" rel="noopener">'+SOURCE_TEXT+'</a>';
+
+/* ---------- helpers ---------- */
+function fmt(v,d){return (v===undefined||v===null||v==="")?"–":(typeof v==="number"?v.toFixed(d):v);}
+function el(tag,attrs,parent){var e=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+
+var host=document.getElementById("chart"), tip=document.getElementById("tip");
+
+function draw(){
+  host.querySelectorAll("svg").forEach(s=>s.remove());
+  var W=host.clientWidth, H=host.clientHeight;
+  var m={top:6,right:56,bottom:64,left:236};
+  var iw=W-m.left-m.right, ih=H-m.top-m.bottom;
+
+  // vertical layout: headings and rows share one unit grid
+  var slots=0, plan=[], k=0;
+  data.forEach((g,gi)=>{
+    if(gi>0)slots+=GAP_SLOT;
+    plan.push({type:"head",g:g,at:slots+HEAD_SLOT/2}); slots+=HEAD_SLOT;
+    g.rows.forEach(r=>{plan.push({type:"row",g:g,d:r,at:slots+0.5,band:k%2===1}); slots+=1; k++;});
+  });
+  var unit=ih/slots;
+  var sy=a=>m.top+a*unit;
+  var sx=v=>m.left+(v-X_MIN)/(X_MAX-X_MIN)*iw;
+
+  var svg=el("svg",{viewBox:`0 0 ${W} ${H}`},null); host.appendChild(svg);
+  var defs=el("defs",{},svg);
+  var mk=el("marker",{id:"arr",viewBox:"0 0 10 10",refX:5,refY:5,markerWidth:3.2,markerHeight:3.2,orient:"auto-start-reverse"},defs);
+  el("path",{d:"M0,0 L10,5 L0,10 z",fill:"var(--link)"},mk);
+
+  // bands (behind everything)
+  var bands=el("g",{},svg);
+  plan.forEach(p=>{ if(p.type==="row"&&p.band)
+    el("rect",{x:4,y:sy(p.at)-unit*0.43,width:W-8,height:unit*0.86,rx:4,fill:"var(--band)"},bands); });
+
+  // grid + ticks
+  var g=el("g",{},svg);
+  for(var v=X_MIN;v<=X_MAX+1e-9;v+=X_STEP){var x=sx(v);
+    el("line",{x1:x,x2:x,y1:m.top,y2:m.top+ih,stroke:"var(--grid)","stroke-dasharray":"3 4"},g);
+    var t=el("g",{class:"tick"},g);var tx=el("text",{x:x,y:m.top+ih+22,"text-anchor":"middle"},t);tx.textContent=v;}
+  el("line",{x1:m.left,x2:m.left+iw,y1:m.top+ih,y2:m.top+ih,stroke:"var(--axis)"},g);
+
+  // axis title
+  var xt=el("text",{class:"axis-title",x:m.left+iw/2,y:m.top+ih+52,"text-anchor":"middle"},svg);xt.textContent=X_TITLE;
+
+  // headings and rows
+  var rowsG=el("g",{},svg), pts=[];
+  plan.forEach(p=>{
+    var y=sy(p.at);
+    if(p.type==="head"){
+      var h=el("text",{class:"head",x:10,y:y+5},svg);h.textContent=p.g.group;
+      return;
+    }
+    var d=p.d, xe=sx(d.eu), xu=sx(d.us), euLeft=d.eu<=d.us, halo=p.band?"var(--band)":"#fff";
+    var rg=el("g",{class:"row"},rowsG);
+    var nm=el("text",{class:"name",x:m.left-18,y:y+5.5,"text-anchor":"end"},rg);nm.textContent=d.id;
+    // arrow from the US dot to the EU dot
+    if(Math.abs(d.eu-d.us)>=MIN_ARROW){
+      var dir=xe<xu?-1:1;
+      el("line",{x1:xu+dir*R,x2:xe-dir*(R+9),y1:y,y2:y,stroke:"var(--link)","stroke-width":4.5,"marker-end":"url(#arr)"},rg);
+    }
+    el("circle",{class:"pt",cx:xu,cy:y,r:R,fill:"var(--us)",stroke:halo,"stroke-width":2},rg);
+    el("circle",{class:"pt",cx:xe,cy:y,r:R,fill:"var(--eu)",stroke:halo,"stroke-width":2},rg);
+    // values: outside the pair, in the colour of their dot
+    var ve=el("text",{class:"val",x:euLeft?xe-R-8:xe+R+8,y:y+5,"text-anchor":euLeft?"end":"start",fill:"var(--eu)",stroke:halo},rg);ve.textContent=fmt(d.eu,0);
+    var vu=el("text",{class:"val",x:euLeft?xu+R+8:xu-R-8,y:y+5,"text-anchor":euLeft?"start":"end",fill:"var(--us)",stroke:halo},rg);vu.textContent=fmt(d.us,0);
+    var hit=el("rect",{class:"hit",x:0,y:y-unit/2,width:W,height:unit},rg);
+    pts.push({d:d,g:p.g,rg:rg,hit:hit,cx:Math.max(xe,xu),cy:y});
+  });
+
+  // interaction
+  pts.forEach(p=>{
+    p.hit.addEventListener("mouseenter",()=>{
+      svg.classList.add("dim");p.rg.classList.add("on");
+      var d=p.d, gap=d.eu-d.us;
+      tip.innerHTML=`<h4>${d.id}</h4><table>
+        <tr><td>EU</td><td class="v" style="color:var(--eu)">${fmt(d.eu,0)}%</td></tr>
+        <tr><td>US</td><td class="v" style="color:var(--us)">${fmt(d.us,0)}%</td></tr>
+        <tr><td>Gap (EU − US)</td><td class="v">${gap>=0?"+":"−"}${fmt(Math.abs(gap),0)} pts</td></tr>
+      </table><div class="base">Base: ${p.g.base}</div>`;
+      tip.style.opacity=1;
+      var tw=tip.offsetWidth, th=tip.offsetHeight;
+      var left=p.cx+44+tw>W?p.cx-44-tw:p.cx+44, top=Math.max(4,Math.min(H-th-4,p.cy-th/2));
+      tip.style.left=left+"px";tip.style.top=top+"px";
+    });
+    p.hit.addEventListener("mouseleave",()=>{
+      svg.classList.remove("dim");p.rg.classList.remove("on");
+      tip.style.opacity=0;
+    });
+  });
+}
+
+draw();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+var rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(draw,120);});
+</script>
+</body>
+</html>
